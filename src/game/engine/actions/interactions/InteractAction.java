@@ -89,6 +89,9 @@ public abstract class InteractAction  extends MacroAction {
     protected boolean usesTopics() { return false; }
 
     public Topic getTopic() { return topic; }
+
+    /** The game tick this interaction has reached. */
+    protected long currentTick() { return startTick + ticksElapsed; }
     public TopicExchange.Result getTopicResult() { return topicResult; }
 
     /** " about <topic>" for timeline text, or "" with no topic. */
@@ -119,7 +122,7 @@ public abstract class InteractAction  extends MacroAction {
         if (ticksElapsed >= duration || keepGoingRoll() < 50) {
             onComplete();
             // The existing platonic change is in; now the opinions on the topic have their say
-            if (topic != null) topicResult = TopicExchange.discuss(c1, c2, rel1, rel2, topic, startTick + ticksElapsed);
+            if (topic != null) topicResult = TopicExchange.discuss(c1, c2, rel1, rel2, topic, currentTick());
             // Free both for their next conversation (claim reserved them for the full max duration)
             c1.setInteractingUntil(Long.MIN_VALUE);
             c2.setInteractingUntil(Long.MIN_VALUE);

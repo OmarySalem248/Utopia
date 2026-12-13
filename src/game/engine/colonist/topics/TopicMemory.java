@@ -59,6 +59,15 @@ public final class TopicMemory {
         return topic;
     }
 
+    /** The topic on {@code subject} was brought up in conversation: its decay stalls. @return it, or null */
+    public synchronized Topic stall(Subject subject, long tick) {
+        Topic topic = topics.get(subject);
+        if (topic == null) return null;
+        topic.stall(tick);
+        track(topic, tick);
+        return topic;
+    }
+
     /**
      * Reignite the topic on {@code subject}, or add a new one built from its defaults with the source's
      * starting potency. @return the topic, or null if a new one didn't get in

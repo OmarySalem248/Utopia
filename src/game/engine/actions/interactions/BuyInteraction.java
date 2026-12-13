@@ -1,5 +1,7 @@
 package game.engine.actions.interactions;
 
+import game.engine.colonist.topics.Subject;
+import game.engine.colonist.topics.Topic;
 import game.engine.buildings.workplaces.InternalMarket;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.personality.PersonalityTraits;
@@ -57,6 +59,8 @@ public class BuyInteraction extends InteractAction {
         int price = market.buyerPrice(itemClass);
         bought = market.buy(c1, itemClass);
         if (bought == null) return;
+        // Buying something is doing something: a topic on what they bought
+        c1.getTopics().experience(Subject.of(bought), Topic.Source.DID, currentTick());
         eventBus.fire(new GameEvent<>(GameEventType.SALE, new SaleEvent(
                 price, market.getSplit(), c2, bought.getName() + " at the " + market.getType())));
     }

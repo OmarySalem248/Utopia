@@ -29,7 +29,7 @@ public final class TopicDefaults {
         return switch (subject.kind()) {
             case CATEGORY -> subject.category().pleasantness();
             case BUILDING -> isRecreation(subject) ? RECREATION_PLEASANTNESS : 0; // TODO author: placeholder
-            default -> 0; // TODO author: placeholder
+            default -> 0; // TODO author: placeholder (items, food included; trees; Utopians)
         };
     }
 

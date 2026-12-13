@@ -46,7 +46,7 @@ public final class TopicExchange {
 
     /**
      * Speaker talks to listener about {@code topic}. The listener hears it: a topic they know is reignited
-     * (and the 10% of the gap between the two opinions comes off both sides' platonic value), one they
+     * and stalled (and the 10% of the gap between the two opinions comes off both sides' platonic value), one they
      * don't is added to their memory. Either way it becomes a discussed topic in both relationships.
      */
     public static Result discuss(Colonist speaker, Colonist listener, Relationship speakerRel,
@@ -54,8 +54,12 @@ public final class TopicExchange {
         Subject subject = topic.getSubject();
         int speakerOpinion = opinionOf(speaker, speakerRel, subject, topic.getOpinion());
 
+        // Being brought up stalls the speaker's decay on it
+        if (speaker.getTopics().stall(subject, tick) == null) speakerRel.getTopics().stall(subject, tick);
+
         TopicMemory theirs = listener.getTopics();
         Topic heard = theirs.reignite(subject, Topic.Source.HEARD, tick);
+        if (heard != null) theirs.stall(subject, tick); // ...and the listener's, if they already knew it
         if (heard == null) heard = listenerRel.getTopics().get(subject);
         boolean knew = heard != null;
 

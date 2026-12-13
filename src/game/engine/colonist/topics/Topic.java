@@ -30,6 +30,8 @@ public final class Topic {
 
     /** Ticks per -1 potency. */
     public static final int DECAY_INTERVAL = 10;
+    /** Ticks a topic doesn't decay after being brought up in conversation. TODO author: placeholder length */
+    public static final int STALL_TICKS = 60;
 
     public static final int MIN = -100;
     public static final int MAX = 100;
@@ -40,7 +42,7 @@ public final class Topic {
     private final int pleasantness;
     private int opinion;
     private int potency;     // as of potencyTick
-    private long potencyTick;
+    private long potencyTick; // decay counts from here; in the future while stalled
 
     public Topic(Subject subject, String description, int privacy, int pleasantness,
                  int opinion, int potency, long tick) {
@@ -78,10 +80,26 @@ public final class Topic {
      */
     synchronized void reignite(Source source, long tick) {
         int current = Math.max(0, potencyAt(tick));
+        if (tick < potencyTick) { // stalled: the stall carries on
+            potency = clamp(current + source.reignite);
+            return;
+        }
         // Keep the ticks already counted towards the next -1, so reigniting doesn't pause the decay
         long partial = current > 0 ? Math.max(0, tick - potencyTick) % DECAY_INTERVAL : 0;
         potency = clamp(current + source.reignite);
         potencyTick = tick - partial;
+    }
+
+    /**
+     * Brought up in conversation: potency holds where it is for {@link #STALL_TICKS}, then decays as before.
+     * Only through {@link TopicMemory#stall}. A spent topic (potency 0) is not affected.
+     */
+    synchronized void stall(long tick) {
+        int current = potencyAt(tick);
+        if (current <= 0) return;
+        long partial = tick >= potencyTick ? (tick - potencyTick) % DECAY_INTERVAL : 0;
+        potency = current;
+        potencyTick = Math.max(potencyTick, tick - partial + STALL_TICKS);
     }
 
     private static int clamp(int value) { return Math.clamp(value, MIN, MAX); }

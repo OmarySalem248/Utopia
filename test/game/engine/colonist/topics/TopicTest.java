@@ -6,6 +6,7 @@ import game.engine.colonist.Colonist;
 import game.engine.colonist.career.profession.ProfessionRegistry;
 import game.engine.colonist.personality.Personality;
 import game.engine.colonist.personality.PersonalityTraits;
+import game.engine.inventory.items.consumable.food.Utopiberry;
 import game.engine.map.tiles.BuildingSnapshot;
 import game.engine.map.tiles.Coords;
 import game.engine.relationships.Relationship;
@@ -200,5 +201,42 @@ class TopicTest {
         // ChitChat's +1 a tick, less the 20 for disagreeing
         assertEquals(ticks + 1 - 20, a.getRelationships().get("B").getValue(RelationshipType.PLATONIC));
         assertTrue(chat.timelineText().endsWith("about Park"));
+    }
+
+    @Test
+    void everyonesUtopiberriesAreTheSameSubject() {
+        assertEquals(Subject.of(new Utopiberry()), Subject.of(new Utopiberry()));
+        assertNotEquals(Subject.of(new Utopiberry()), Subject.of(TopicCategory.WORK));
+    }
+
+    @Test
+    void beingBroughtUpStallsDecayForBothWhoKnewIt() {
+        Colonist a = utopian("A"), b = utopian("B");
+        Relationship ab = rel(a, b), ba = rel(b, a);
+        Subject berries = Subject.of(new Utopiberry());
+        a.getTopics().add(topic(berries, 50, 50, 0), 0);
+        b.getTopics().add(topic(berries, 50, 30, 0), 0);
+
+        TopicExchange.discuss(a, b, ab, ba, a.getTopics().get(berries), 100); // A at 40, B at 20 (+1 heard)
+        Topic mine = a.getTopics().get(berries), theirs = b.getTopics().get(berries);
+        assertEquals(40, mine.potencyAt(100));
+        assertEquals(21, theirs.potencyAt(100));
+        // Held for STALL_TICKS, then decaying again
+        assertEquals(40, mine.potencyAt(100 + Topic.STALL_TICKS));
+        assertEquals(39, mine.potencyAt(100 + Topic.STALL_TICKS + Topic.DECAY_INTERVAL));
+        assertEquals(21, theirs.potencyAt(100 + Topic.STALL_TICKS));
+        // Still active until it runs out from the later point
+        assertEquals(1, a.getTopics().activeTopics(100 + Topic.STALL_TICKS + 39 * Topic.DECAY_INTERVAL, t -> true).size());
+    }
+
+    @Test
+    void reignitingDuringAStallKeepsTheStall() {
+        TopicMemory memory = new TopicMemory();
+        Subject p = park(12, 4, 0);
+        memory.experience(p, Topic.Source.DID, 0);
+        memory.stall(p, 0);
+        memory.experience(p, Topic.Source.DID, 30);
+        assertEquals(60, memory.get(p).potencyAt(Topic.STALL_TICKS));
+        assertEquals(59, memory.get(p).potencyAt(Topic.STALL_TICKS + Topic.DECAY_INTERVAL));
     }
 }

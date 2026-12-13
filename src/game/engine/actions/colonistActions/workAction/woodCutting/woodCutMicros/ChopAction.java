@@ -2,6 +2,8 @@ package game.engine.actions.colonistActions.workAction.woodCutting.woodCutMicros
 
 import game.engine.actions.colonistActions.genericMicroActions.MicroAction;
 import game.engine.colonist.ActionManager;
+import game.engine.colonist.topics.Subject;
+import game.engine.colonist.topics.Topic;
 import game.engine.event.events.EnviroDamageEvent;
 import game.engine.event.GameEvent;
 import game.engine.event.GameEventType;
@@ -61,6 +63,8 @@ public class ChopAction extends MicroAction {
         for (ItemStack s : hit.result().yield) wood.addItems(s.getItem(), s.getQuantity());
         if (hit.result().felled) {
             felled = true;
+            // Felling a tree is doing something: a topic on that specific tree
+            colonistam.getMemory().getTopics().experience(Subject.of(tree), Topic.Source.DID, colonistam.getTime().tick());
             return true;
         }
         return hit.result().gone || wood.count() > loadSize;
