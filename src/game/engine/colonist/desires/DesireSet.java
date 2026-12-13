@@ -1,5 +1,6 @@
 package game.engine.colonist.desires;
 
+import game.engine.colonist.mind.Ref;
 import game.engine.buildings.BuildingType;
 import game.engine.colonist.ActionManager;
 
@@ -18,6 +19,8 @@ public interface DesireSet {
     void remove(String key);
 
     boolean has(String key);
+    /** Desires about this thing ({@link Desire#subject()}), without looking at the others. */
+    List<Desire> about(Ref subject);
 
     /** The most urgent desire nothing blocks right now, or null. Drops stale ones it comes across. */
     Desire best(ActionManager am, long now);

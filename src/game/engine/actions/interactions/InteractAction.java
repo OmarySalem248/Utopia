@@ -161,7 +161,7 @@ public abstract class InteractAction  extends MacroAction {
     private Relationship getOrCreate(Colonist owner, Colonist other) {
         RelationshipSet rels = owner.getRelationships();
         synchronized (rels) { // same lock as RelationshipSet's methods: get-then-add is atomic
-            Relationship rel = rels.get(other.getName());
+            Relationship rel = rels.get(other);
             if (rel == null) {
                 rel = new Relationship(owner, other, "None");
                 rels.addRelationship(rel);

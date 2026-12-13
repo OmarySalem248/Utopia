@@ -34,6 +34,8 @@ All code sits under `src/game`, about 11,300 lines of Java in two top-level pack
 | `engine.map.tiles` | Tile kinds and snapshots of what a colonist saw | `Tile`, `MemoryTile`, `FogTile`, `BuildingSnapshot`, `EnviroSnapshot`, `Coords` |
 | `engine.colonist` | The colonist, its body on the map and its decision-maker | `Colonist`, `ColonistAvatar`, `ActionManager`, `ColonistStatus`, `Pregnancy`, `ColonistGen` |
 | `engine.colonist.memory` | Memory, field of view, searches and to-do reminders | `ColonistMemory`, `FOVCalculator`, `MineMemory`, `ToDo`, `Search*` |
+| `engine.colonist.mind` | The shared key for everything a colonist knows, and one view over it | `Ref`, `Mind` |
+| `engine.colonist.topics` | What colonists remember and talk about (see `TOPICS_SYSTEM.md`) | `Topic`, `TopicMemory`, `Subject`, `TopicExchange` |
 | `engine.colonist.desires` | Wants beyond survival: indefinite mental notes, what notices them and when they're pursued | `Desire`, `DesireSet`, `BucketedDesireSet`, `Noticer`, `NoticerRegistry`, `DesireArbiter`, `FurnishHomeDesire` |
 | `engine.crafting` | Workshop recipes and work orders | `Recipe`, `RecipeBook`, `CraftOrder` |
 | `engine.colonist.career` | Professions and jobs | `Profession`, `ProfessionRegistry`, `Farmer`, `Engineer`, `Woodcutter`, `Miner`, `TribeLeader`, `Job` |
@@ -110,6 +112,17 @@ Woodcutters and miners drop off everything they carry at storage at the end of t
 Each colonist has a `MemoryMap`, a subclass of `GameMap` that starts with only the spawn tile known. Unseen tiles are `FogTile`s; seen tiles are `MemoryTile`s. The map grows as the colonist sees further.
 
 Vision is ray casting on the real map, stopped by tiles that block vision. Memory keeps snapshots of buildings and environment objects by type, so a search can ask "what trees do I remember?". Memory is only corrected when a tile is seen again, so a woodcutter can walk to a tree someone else already felled.
+
+**The mind and its shared key.** Everything a colonist can know about has a `Ref`: identity only (a building, environment object or colonist by id, an item by name, a topic category). Every store keys by it, so the same thing is found everywhere from one key, and two colonists' Refs for the same thing are equal. The stores stay separate, each laid out for its job:
+
+| Store | Where | Layout |
+|---|---|---|
+| Building / environment snapshots | `MemoryMap` | `BuildingType` / `EnviroType` → `Ref` → snapshot, plus a flat `Ref` index |
+| Topics | `Colonist.getTopics()`, `Relationship.getTopics()` | `Ref` → topic, plus an active index |
+| Relationships | `Colonist.getRelationships()` | the other colonist's `Ref` → relationship (not their name: names repeat) |
+| Desires | `ColonistMemory.getDesires()` | by key, bucketed by blocker, plus a `Ref` index (`Desire.subject()`) |
+
+`Mind` (`ColonistMemory.getMind()`) holds the four. Code with one job uses one store: a search for a type of building only touches the snapshots. `Mind.about(ref)` answers "what do I know about this one thing" with a hash lookup in each store; nothing is copied or merged.
 
 `MemoryMap` also does pathing: `firstStep` finds the next step of the shortest known path round remembered obstacles, and `nearestFrontier` finds the nearest known tile next to unexplored ground. `ColonistMemory` records each search's result with a 6-hour cooldown, and keeps `ToDo` reminders for work.
 

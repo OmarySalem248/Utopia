@@ -106,7 +106,7 @@ public class ActionManager {
         this.colonist    = avatar.getColonist();
         this.eventBus    = eventBus;
         memoryMap = new MemoryMap(startingTile);
-        this.memory      = new ColonistMemory(memoryMap,eventBus,colonist.getTopics());
+        this.memory      = new ColonistMemory(memoryMap,eventBus,colonist.getTopics(),colonist.getRelationships());
         this.handfull = (100 - colonist.getAge())*2;
         memoryMap.setOnBuildingRemembered(snap -> {
             // Seeing a building for the first time (or a new one where another stood) gives a topic

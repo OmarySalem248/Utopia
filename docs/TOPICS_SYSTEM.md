@@ -90,10 +90,10 @@ Package `game.engine.colonist.topics`.
 
 | Class | Role |
 |---|---|
-| `Subject` | Snapshot, item or category; `equals`/`hashCode` on identity only (kind + id, item name, or category). |
+| `Subject` | A `Ref` (the mind's shared key, `engine.colonist.mind`) plus what the Utopian remembers of it; equality is the Ref's. |
 | `TopicCategory` | General subjects, each with privacy, pleasantness and starting opinion. Only `WORK` so far. |
 | `Topic` | The fields above. Potency falls 1 every `DECAY_INTERVAL` (10) ticks; it is stored with the tick it was set and worked out on demand (`potencyAt`), so nothing ticks every topic every tick. Reigniting keeps the ticks already counted towards the next −1. Being brought up stalls decay for `STALL_TICKS` (60). Synchronized. |
-| `TopicMemory` | Topics in a `HashMap` by subject, plus an active map of topics with potency above 0, pruned by a queue of expiry ticks. Choosing a topic only looks at the active ones, never at everything the Utopian ever had an opinion on. Enforces the 2000 limit. |
+| `TopicMemory` | Topics in a `HashMap` by `Ref`, plus an active map of topics with potency above 0, pruned by a queue of expiry ticks. Choosing a topic only looks at the active ones, never at everything the Utopian ever had an opinion on. Enforces the 2000 limit. |
 | `TopicDefaults` | Privacy, pleasantness and starting opinion of a new topic by subject. |
 | `TopicExchange` | `choose` (what the speaker brings up) and `discuss` (what it does). |
 

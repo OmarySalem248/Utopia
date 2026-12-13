@@ -4,7 +4,9 @@ import game.engine.colonist.desires.BucketedDesireSet;
 import game.engine.colonist.desires.DesireSet;
 import game.engine.colonist.memory.search.SearchRecord;
 import game.engine.colonist.memory.search.SearchResult;
+import game.engine.colonist.mind.Mind;
 import game.engine.colonist.topics.TopicMemory;
+import game.engine.relationships.RelationshipSet;
 import game.engine.environment.EnviroType;
 import game.engine.event.GameEventBus;
 import game.engine.inventory.items.Item;
@@ -22,12 +24,18 @@ public class ColonistMemory {
 
 
 
-    public ColonistMemory(MemoryMap memoryMap, GameEventBus eventbus, TopicMemory topics){
+    public ColonistMemory(MemoryMap memoryMap, GameEventBus eventbus, TopicMemory topics, RelationshipSet people){
 
         this.memoryMap = memoryMap;
         this.eventBus = eventbus;
         this.topics = topics;
+        this.mind = new Mind(memoryMap, topics, people, desires);
     }
+
+    /** Everything this Utopian knows, by the shared {@link game.engine.colonist.mind.Ref} key. */
+    private final Mind mind;
+
+    public Mind getMind() { return mind; }
 
     /** Generic topics: what this Utopian has on their mind to talk about (docs/TOPICS_SYSTEM.md). */
     private final TopicMemory topics;

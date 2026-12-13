@@ -1,0 +1,64 @@
+package game.engine.colonist.mind;
+
+import game.engine.colonist.desires.Desire;
+import game.engine.colonist.desires.DesireSet;
+import game.engine.colonist.topics.Topic;
+import game.engine.colonist.topics.TopicMemory;
+import game.engine.map.MemoryMap;
+import game.engine.map.tiles.BuildingSnapshot;
+import game.engine.map.tiles.EnviroSnapshot;
+import game.engine.relationships.Relationship;
+import game.engine.relationships.RelationshipSet;
+
+import java.util.List;
+
+/**
+ * One view over everything a Utopian knows, with {@link Ref} as the shared key.
+ * <p>
+ * The stores stay separate, each with the layout and indexes its job needs:
+ * <ul>
+ *   <li>{@link #places()}: building and environment snapshots, grouped by type then Ref
+ *       ({@code BuildingType} / {@code EnviroType}), with nearest-by-type searches;</li>
+ *   <li>{@link #topics()}: generic topics, with an active index for choosing what to talk about;</li>
+ *   <li>{@link #people()}: relationships, by the other Utopian's Ref;</li>
+ *   <li>{@link #desires()}: wants, bucketed by what blocks them, and indexed by Ref.</li>
+ * </ul>
+ * Code with one job uses that store alone (a search for a type of building only touches snapshots).
+ * {@link #about(Ref)} is for the rare question "what do I know about this one thing": it looks the Ref up
+ * in each store, a hash lookup apiece, and nothing is copied or stored together.
+ */
+public final class Mind {
+
+    /** Everything a Utopian knows about one thing. Facets that don't apply, or aren't known, are null (desires: empty). */
+    public record Knowledge(Ref ref, BuildingSnapshot building, EnviroSnapshot enviro, Topic topic,
+                            Relationship relationship, List<Desire> desires) {
+        public boolean knowsAnything() {
+            return building != null || enviro != null || topic != null || relationship != null || !desires.isEmpty();
+        }
+    }
+
+    private final MemoryMap places;
+    private final TopicMemory topics;
+    private final RelationshipSet people;
+    private final DesireSet desires;
+
+    public Mind(MemoryMap places, TopicMemory topics, RelationshipSet people, DesireSet desires) {
+        this.places = places;
+        this.topics = topics;
+        this.people = people;
+        this.desires = desires;
+    }
+
+    public MemoryMap places()       { return places; }
+    public TopicMemory topics()     { return topics; }
+    public RelationshipSet people() { return people; }
+    public DesireSet desires()      { return desires; }
+
+    /** What this Utopian knows about {@code ref}, gathered from each store that can hold it. */
+    public Knowledge about(Ref ref) {
+        BuildingSnapshot building = ref.kind() == Ref.Kind.BUILDING ? places.getBuildingSnap(ref) : null;
+        EnviroSnapshot enviro = ref.kind() == Ref.Kind.ENVIRO ? places.getEnviroSnap(ref) : null;
+        Relationship relationship = ref.kind() == Ref.Kind.UTOPIAN ? people.get(ref) : null;
+        return new Knowledge(ref, building, enviro, topics.get(ref), relationship, desires.about(ref));
+    }
+}

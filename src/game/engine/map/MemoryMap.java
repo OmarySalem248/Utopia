@@ -2,6 +2,7 @@ package game.engine.map;
 
 import game.engine.buildings.Building;
 import game.engine.buildings.BuildingType;
+import game.engine.colonist.mind.Ref;
 import game.engine.environment.EnviroObject;
 import game.engine.environment.EnviroType;
 import game.engine.inventory.Inventory;
@@ -21,7 +22,10 @@ import java.util.function.Consumer;
 public class MemoryMap extends GameMap {
 
 
-    Map<BuildingType,Map<Integer,BuildingSnapshot>> snaps = new HashMap();
+    /** Remembered buildings by type, then by {@link Ref} (searches by type look only here). */
+    Map<BuildingType,Map<Ref,BuildingSnapshot>> snaps = new HashMap<>();
+    /** The same snapshots by Ref alone, for looking one up without knowing its type. */
+    private final Map<Ref, BuildingSnapshot> buildingsByRef = new HashMap<>();
 
     /** Told each building newly remembered (called inside observe: keep it cheap). */
     private volatile Consumer<BuildingSnapshot> onBuildingRemembered = null;
@@ -86,7 +90,9 @@ public class MemoryMap extends GameMap {
     // Environmental objects (trees, ...) — remembered like buildings, keyed by type
     // -----------------------------------------------------------------------
 
-    private final Map<EnviroType, Map<Integer, EnviroSnapshot>> enviroSnaps = new HashMap<>();
+    private final Map<EnviroType, Map<Ref, EnviroSnapshot>> enviroSnaps = new HashMap<>();
+    /** The same snapshots by Ref alone. */
+    private final Map<Ref, EnviroSnapshot> enviroByRef = new HashMap<>();
 
     /** Refresh what this tile holds. Only called when the tile is in view, so memory can go stale in between. */
     private void observeEnviro(MemoryTile memTile, Tile realTile, long tick) {
@@ -96,7 +102,8 @@ public class MemoryMap extends GameMap {
             EnviroSnapshot fresh = EnviroSnapshot.of(obj, realTile.getCoords(), tick);
             if (old != null && old.id() != fresh.id()) removeEnviroSnap(old);
             memTile.setEnviroSnap(fresh);
-            enviroSnaps.computeIfAbsent(fresh.type(), k -> new HashMap<>()).put(fresh.id(), fresh);
+            enviroSnaps.computeIfAbsent(fresh.type(), k -> new HashMap<>()).put(fresh.ref(), fresh);
+            enviroByRef.put(fresh.ref(), fresh);
         } else if (old != null) {
             removeEnviroSnap(old);
             memTile.setEnviroSnap(null);
@@ -104,25 +111,29 @@ public class MemoryMap extends GameMap {
     }
 
     private void removeEnviroSnap(EnviroSnapshot snap) {
-        Map<Integer, EnviroSnapshot> ofType = enviroSnaps.get(snap.type());
-        if (ofType != null) ofType.remove(snap.id());
+        Map<Ref, EnviroSnapshot> ofType = enviroSnaps.get(snap.type());
+        if (ofType != null) ofType.remove(snap.ref());
+        enviroByRef.remove(snap.ref(), snap);
     }
 
     /** All remembered objects of a type ("what trees do I remember?"). */
     public synchronized Collection<EnviroSnapshot> getEnviroSnaps(EnviroType type) {
-        Map<Integer, EnviroSnapshot> ofType = enviroSnaps.get(type);
+        Map<Ref, EnviroSnapshot> ofType = enviroSnaps.get(type);
         return ofType == null ? List.of() : new ArrayList<>(ofType.values());
     }
 
-    /** The remembered object with this id, or null if the colonist no longer remembers it as this type. */
-    public synchronized EnviroSnapshot getEnviroSnap(EnviroType type, int id) {
-        Map<Integer, EnviroSnapshot> ofType = enviroSnaps.get(type);
-        return ofType == null ? null : ofType.get(id);
+    /** The remembered object with this Ref, or null if the colonist no longer remembers it as this type. */
+    public synchronized EnviroSnapshot getEnviroSnap(EnviroType type, Ref ref) {
+        Map<Ref, EnviroSnapshot> ofType = enviroSnaps.get(type);
+        return ofType == null ? null : ofType.get(ref);
     }
+
+    /** The remembered environment object with this Ref, whatever its type, or null. */
+    public synchronized EnviroSnapshot getEnviroSnap(Ref ref) { return enviroByRef.get(ref); }
 
     /** Closest remembered object of this type within {@code maxDist} (Manhattan) of {@code from}, or null. */
     public synchronized EnviroSnapshot nearestEnviro(EnviroType type, Coords from, int maxDist) {
-        Map<Integer, EnviroSnapshot> ofType = enviroSnaps.get(type);
+        Map<Ref, EnviroSnapshot> ofType = enviroSnaps.get(type);
         if (ofType == null) return null;
         EnviroSnapshot best = null;
         int bestDist = Integer.MAX_VALUE;
@@ -242,15 +253,20 @@ public class MemoryMap extends GameMap {
 
     public void logSnap(BuildingSnapshot snap) {
         snaps.computeIfAbsent(snap.type(), k -> new HashMap<>())
-                .put(snap.id(), snap);
+                .put(snap.ref(), snap);
+        buildingsByRef.put(snap.ref(), snap);
     }
 
     public void removeSnap(BuildingSnapshot snap) {
-        Map<Integer, BuildingSnapshot> typeMap = snaps.get(snap.type());
+        Map<Ref, BuildingSnapshot> typeMap = snaps.get(snap.type());
         if (typeMap != null) {
-            typeMap.remove(snap.id());
+            typeMap.remove(snap.ref());
         }
+        buildingsByRef.remove(snap.ref(), snap);
     }
+
+    /** The remembered building with this Ref, whatever its type, or null. */
+    public synchronized BuildingSnapshot getBuildingSnap(Ref ref) { return buildingsByRef.get(ref); }
     /**
      * Called when GameMap returns the 3x3 immediate surroundings.
      * These tiles are treated as freshly observed.
@@ -308,7 +324,7 @@ public class MemoryMap extends GameMap {
 
     public Coords findBuildingCoordsByType(BuildingType type) {
         if (!snaps.containsKey(type)) return null;
-        Map<Integer, BuildingSnapshot> typeMap = snaps.get(type);
+        Map<Ref, BuildingSnapshot> typeMap = snaps.get(type);
         if (typeMap.isEmpty()) return null;
         return typeMap.values().stream()
                 .max(Comparator.comparingLong(BuildingSnapshot::getFirstObservedTick))
@@ -326,7 +342,7 @@ public class MemoryMap extends GameMap {
         BuildingSnapshot best = null;
         int bestDist = Integer.MAX_VALUE;
         for (BuildingType type : types) {
-            Map<Integer, BuildingSnapshot> ofType = snaps.get(type);
+            Map<Ref, BuildingSnapshot> ofType = snaps.get(type);
             if (ofType == null) continue;
             for (BuildingSnapshot s : ofType.values()) {
                 int d = manhattan(from, s.coords());
@@ -339,7 +355,7 @@ public class MemoryMap extends GameMap {
         return best;
     }
 
-    public Map<BuildingType,Map<Integer, BuildingSnapshot>>  getSnaps() {
+    public Map<BuildingType,Map<Ref, BuildingSnapshot>>  getSnaps() {
         return snaps;
     }
     @Override

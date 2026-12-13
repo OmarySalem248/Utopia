@@ -199,7 +199,7 @@ class TopicTest {
 
         assertEquals(200, chat.getTopicResult().opinionGap());
         // ChitChat's +1 a tick, less the 20 for disagreeing
-        assertEquals(ticks + 1 - 20, a.getRelationships().get("B").getValue(RelationshipType.PLATONIC));
+        assertEquals(ticks + 1 - 20, a.getRelationships().get(b).getValue(RelationshipType.PLATONIC));
         assertTrue(chat.timelineText().endsWith("about Park"));
     }
 

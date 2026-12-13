@@ -131,7 +131,7 @@ public class WoodCutAction extends WorkAction {
         // 2. Pick a tree: keep the current one while it's still remembered as a tree
         MemoryMap memoryMap = colonistam.getMemoryMap();
         if (target != null) {
-            target = memoryMap.getEnviroSnap(EnviroType.TREE, target.id());
+            target = memoryMap.getEnviroSnap(EnviroType.TREE, target.ref());
         }
         if (target == null) {
             target = memoryMap.nearestEnviro(EnviroType.TREE, millCoords, TREE_RADIUS);

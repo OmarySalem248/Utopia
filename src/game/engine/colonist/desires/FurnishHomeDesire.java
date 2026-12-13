@@ -5,6 +5,7 @@ import game.engine.actions.colonistActions.genericMacroActions.ShopAction;
 import game.engine.buildings.BuildingType;
 import game.engine.buildings.Dwelling;
 import game.engine.colonist.ActionManager;
+import game.engine.colonist.mind.Ref;
 import game.engine.economy.PriceList;
 import game.engine.inventory.Inventory;
 import game.engine.inventory.items.Item;
@@ -35,11 +36,15 @@ public class FurnishHomeDesire extends Desire {
     private static final int GROWTH_PER_DAY = 10;
 
     private final Want want;
+    private final Ref subject; // the piece wanted, as an item Ref
 
     public FurnishHomeDesire(Want want, long noticedTick) {
         super(noticedTick);
         this.want = want;
+        this.subject = Ref.item(want.make().get());
     }
+
+    @Override public Ref subject() { return subject; }
 
     public Class<? extends Furniture> getPiece() { return want.piece(); }
 

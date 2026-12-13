@@ -169,7 +169,7 @@ public class SearchAction extends MacroAction {
     private void updateTargetMemory(MemoryMap memoryMap) {
         if (target == null) return;
         var ofType = memoryMap.getSnaps().get(target.type());
-        target = (ofType == null) ? null : ofType.get(target.id());
+        target = (ofType == null) ? null : ofType.get(target.ref());
     }
 
     /** Total items currently held in this search's delivery. */

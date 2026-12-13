@@ -153,7 +153,7 @@ public class Colony {
         for (Colonist c1 : colonists) {
             for (Colonist c2 : colonists) {
                 if (c1 != c2) {
-                    if (!c1.getRelationships().hasRelationshipWith(c2.getName())) {
+                    if (!c1.getRelationships().hasRelationshipWith(c2)) {
                         c1.getRelationships().addRelationship(
                                 new Relationship(c1,c2, "None")
                         );

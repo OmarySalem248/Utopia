@@ -2,10 +2,12 @@ package game.engine.colonist.desires;
 
 import game.engine.buildings.BuildingType;
 import game.engine.colonist.ActionManager;
+import game.engine.colonist.mind.Ref;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +28,8 @@ import java.util.TreeMap;
 public class BucketedDesireSet implements DesireSet {
 
     private final Map<String, Desire> byKey = new LinkedHashMap<>();
+    /** Desires by what they're about (the mind's shared key), for {@link #about}. */
+    private final Map<Ref, List<Desire>> bySubject = new HashMap<>();
     private final Map<BuildingType, List<Desire>> waitingForBuilding = new EnumMap<>(BuildingType.class);
     private final TreeMap<Integer, List<Desire>> waitingForCredits = new TreeMap<>();
     private final PriorityQueue<Desire> cooling = new PriorityQueue<>(Comparator.comparingLong(Desire::getCooldownUntil));
@@ -45,6 +49,7 @@ public class BucketedDesireSet implements DesireSet {
     public synchronized boolean add(Desire desire, ActionManager am, long now) {
         if (byKey.containsKey(desire.key())) return false;
         byKey.put(desire.key(), desire);
+        if (desire.subject() != null) bySubject.computeIfAbsent(desire.subject(), r -> new ArrayList<>()).add(desire);
         file(desire, am, now);
         return true;
     }
@@ -52,11 +57,24 @@ public class BucketedDesireSet implements DesireSet {
     @Override
     public synchronized void remove(String key) {
         Desire d = byKey.remove(key);
+        if (d != null && d.subject() != null) {
+            List<Desire> same = bySubject.get(d.subject());
+            if (same != null) {
+                same.remove(d);
+                if (same.isEmpty()) bySubject.remove(d.subject());
+            }
+        }
         if (d != null) d.drop();
     }
 
     @Override
     public synchronized boolean has(String key) { return byKey.containsKey(key); }
+
+    @Override
+    public synchronized List<Desire> about(Ref subject) {
+        List<Desire> same = bySubject.get(subject);
+        return same == null ? List.of() : List.copyOf(same);
+    }
 
     @Override
     public synchronized Desire best(ActionManager am, long now) {

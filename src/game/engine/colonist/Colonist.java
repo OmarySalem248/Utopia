@@ -69,7 +69,7 @@ public class Colonist {
 
     /** Spouse or family: the only people a Utopian will still interact with on an empty battery. */
     public boolean isCloseCompanion(Colonist other) {
-        Relationship rel = relationships.get(other.getName());
+        Relationship rel = relationships.get(other);
         boolean spouse = rel != null && rel.isMarriagestatus();
         return spouse || isRelated(other);
     }

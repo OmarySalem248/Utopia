@@ -1,6 +1,7 @@
 package game.engine.relationships;
 import game.engine.actions.interactions.InteractAction;
 import game.engine.colonist.Colonist;
+import game.engine.colonist.mind.Ref;
 import game.engine.colonist.topics.Subject;
 import game.engine.colonist.topics.Topic;
 import game.engine.colonist.topics.TopicDefaults;
@@ -66,15 +67,16 @@ public class Relationship {
     // ----- Topics (docs/TOPICS_SYSTEM.md) -----
     // Topics specific to this relationship, and every generic topic the pair has discussed.
     private final TopicMemory topics = new TopicMemory();
-    private final Set<Subject> discussed = new HashSet<>();
+    private final Set<Ref> discussed = new HashSet<>();
 
     public TopicMemory getTopics() { return topics; }
 
-    public synchronized boolean hasDiscussed(Subject subject) { return discussed.contains(subject); }
+    public synchronized boolean hasDiscussed(Ref ref) { return discussed.contains(ref); }
+    public boolean hasDiscussed(Subject subject) { return hasDiscussed(subject.ref()); }
 
     /** The owner talked about {@code subject} with the other Utopian: it becomes (or reignites) a topic here. */
     public void recordDiscussion(Subject subject, String description, int pleasantness, int opinion, long tick) {
-        synchronized (this) { discussed.add(subject); }
+        synchronized (this) { discussed.add(subject.ref()); }
         if (topics.reignite(subject, Topic.Source.DID, tick) == null) {
             topics.add(new Topic(subject, description, TopicDefaults.privacy(subject), pleasantness, opinion,
                     Topic.Source.DID.startPotency(), tick), tick);
@@ -149,7 +151,7 @@ public class Relationship {
             case ROMANTIC:
                 t = RelationshipType.ROMANTIC;
                 int otherVal = other.getRelationships()
-                        .get(owner.getName())
+                        .get(owner)
                         .getValue(RelationshipType.ROMANTIC);
                 int feelingDiff = current - otherVal;
 

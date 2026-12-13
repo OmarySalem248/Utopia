@@ -1,5 +1,6 @@
 package game.engine.colonist.desires;
 
+import game.engine.colonist.mind.Ref;
 import game.engine.actions.colonistActions.genericMacroActions.MacroAction;
 import game.engine.colonist.ActionManager;
 
@@ -27,6 +28,12 @@ public abstract class Desire {
 
     /** Identifies this want, so the same note isn't made twice (e.g. "furnish:WoodenTable"). */
     public abstract String key();
+
+    /**
+     * What this desire is about, as the shared key the rest of the mind uses (the item wanted, a place),
+     * or null if it isn't about one thing.
+     */
+    public Ref subject() { return null; }
 
     /** For the UI and timeline, e.g. "a Wooden table for their home". */
     public abstract String describe();

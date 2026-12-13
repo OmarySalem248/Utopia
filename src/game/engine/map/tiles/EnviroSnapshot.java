@@ -1,5 +1,6 @@
 package game.engine.map.tiles;
 
+import game.engine.colonist.mind.Ref;
 import game.engine.environment.EnviroObject;
 import game.engine.environment.EnviroType;
 
@@ -10,6 +11,9 @@ import game.engine.environment.EnviroType;
  */
 public record EnviroSnapshot(int id, String name, EnviroType type, Coords coords,
                              int health, int maxHealth, long observedTick) {
+
+    /** The shared key for this object in every store of a Utopian's mind. */
+    public Ref ref() { return Ref.enviro(id); }
 
     public static EnviroSnapshot of(EnviroObject obj, Coords coords, long tick) {
         return new EnviroSnapshot(obj.getId(), obj.getName(), obj.getType(), coords,

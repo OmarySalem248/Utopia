@@ -1,6 +1,7 @@
 package game.engine.colonist.topics;
 
 import game.engine.buildings.BuildingType;
+import game.engine.colonist.mind.Ref;
 
 /**
  * Privacy, pleasantness and starting opinion of a new topic, by its subject.
@@ -21,7 +22,7 @@ public final class TopicDefaults {
     }
 
     public static int privacy(Subject subject) {
-        if (subject.kind() == Subject.Kind.CATEGORY) return subject.category().privacy();
+        if (subject.kind() == Ref.Kind.CATEGORY) return subject.category().privacy();
         return 0; // TODO author: placeholder, everything is shareable with everyone
     }
 

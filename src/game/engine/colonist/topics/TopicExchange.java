@@ -1,6 +1,7 @@
 package game.engine.colonist.topics;
 
 import game.engine.colonist.Colonist;
+import game.engine.colonist.mind.Ref;
 import game.engine.relationships.Relationship;
 import game.engine.relationships.RelationshipType;
 
@@ -34,13 +35,13 @@ public final class TopicExchange {
         List<Topic> ours = rel.getTopics().activeTopics(tick, shareable);
 
         // The speaker's own topic wins over the relationship's copy of the same subject
-        Set<Subject> seen = new HashSet<>();
+        Set<Ref> seen = new HashSet<>();
         List<Topic> all = new ArrayList<>();
-        for (Topic t : mine) if (seen.add(t.getSubject())) all.add(t);
-        for (Topic t : ours) if (seen.add(t.getSubject())) all.add(t);
+        for (Topic t : mine) if (seen.add(t.getSubject().ref())) all.add(t);
+        for (Topic t : ours) if (seen.add(t.getSubject().ref())) all.add(t);
 
         List<Topic> fresh = new ArrayList<>();
-        for (Topic t : all) if (!rel.hasDiscussed(t.getSubject())) fresh.add(t);
+        for (Topic t : all) if (!rel.hasDiscussed(t.getSubject().ref())) fresh.add(t);
         return weightedPick(fresh.isEmpty() ? all : fresh, tick, rng);
     }
 

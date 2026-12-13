@@ -43,8 +43,8 @@ public class RelationshipPanel extends JPanel implements TickListener {
         Colonist selected = selectedcol;
         if (selected == null) return;
 
-        for (String otherName : selected.getRelationships().getKeys()) {
-            Relationship rel = selected.getRelationships().get(otherName);
+        for (Relationship rel : selected.getRelationships().getAllRelationships()) {
+            String otherName = rel.getOtherName();
             Object[] row = {
                     otherName + "("+rel.getType()+")",
                     rel.getValue(RelationshipType.PLATONIC),
