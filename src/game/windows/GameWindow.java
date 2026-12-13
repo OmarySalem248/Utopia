@@ -29,7 +29,7 @@ public class GameWindow {
 
         JFrame frame = new JFrame("Utopia");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(1350, 550);
+        frame.setSize(1490, 550);
         frame.setLayout(new BorderLayout(10, 10));
 
         // ----- Top Panel -----

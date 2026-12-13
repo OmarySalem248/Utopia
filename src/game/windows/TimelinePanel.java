@@ -78,7 +78,7 @@ public class TimelinePanel extends JPanel implements TickListener {
         JList<TimelineEntry> list = new JList<>(model);
         list.setFont(new Font("Monospaced", Font.PLAIN, 12));
         add(new JScrollPane(list), BorderLayout.CENTER);
-        if (!minuteOnly) setPreferredSize(new Dimension(340, 0));
+        if (!minuteOnly) setPreferredSize(new Dimension(480, 0));
 
         everyone.addActionListener(e -> refresh());
         currentOnly.addActionListener(e -> refresh());
