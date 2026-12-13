@@ -23,6 +23,7 @@ A new class, `Topic`. Topics are stored in a Utopian's **memory after they do so
 ### Potency
 - Starts at a **fixed value by how the Utopian got the topic**: **50 for doing** something, **10 for seeing** it, **5 for hearing** about it. Some events, such as marriage, can give extremely high starting potency.
 - **Decreases by 1 every 10 ticks.** (Was every tick; changed by the author so topics last longer.)
+- **Being brought up in conversation stalls the decay** (author's addition): potency holds for a while, then decays as before.
 - **Increases when the topic is reignited**, by **10 for doing**, **5 for seeing**, **1 for hearing**.
 - When potency reaches 0 the topic is **not removed from memory**, but it is not used as a conversation piece unless it is **reignited**.
 - **All methods of reigniting count as external**: hearing about the subject, seeing it, doing it again, being asked about it.
@@ -80,8 +81,8 @@ The outcome of an exchange depends on both Utopians' opinions of the topic. Auth
 
 - **Flirting** with relationship-specific topics comes later. `FlirtAction` and `DateAction` are still commented out.
 - **Memory limit:** at a total potency of 2000, a new topic gets in only if it starts at **100 or more**.
-- **Subject reference: snapshots plus categories.** A subject is either a snapshot of a specific object (a building, environment object or Utopian: its kind, id, name, where it was seen and when) or a general category (`TopicCategory`, such as Work). It never holds the live object, so a demolished building or felled tree leaves a stale but valid topic.
-- **Two Utopians recognise the same subject.** A subject's identity is its kind plus the object's id (or the category). The name, place and tick are only what that Utopian remembers. Two Utopians' snapshots of Park #12 are the same subject, so if one loves Park #12 and the other hates it, they disagree. Park #12 and Park #13 are different subjects.
+- **Subject reference: snapshots plus categories.** A subject is a snapshot of a specific object (a building, environment object or Utopian: its kind, id, name, where it was seen and when), a kind of item (items have no individual identity, so the item's name identifies it), or a general category (`TopicCategory`, such as Work). It never holds the live object, so a demolished building or felled tree leaves a stale but valid topic.
+- **Two Utopians recognise the same subject.** A subject's identity is its kind plus the object's id (or the item's name, or the category). The name, place and tick are only what that Utopian remembers. Two Utopians' snapshots of Park #12 are the same subject, so if one loves Park #12 and the other hates it, they disagree. Park #12 and Park #13 are different subjects.
 
 ## 6. Implementation
 
@@ -89,18 +90,18 @@ Package `game.engine.colonist.topics`.
 
 | Class | Role |
 |---|---|
-| `Subject` | Snapshot or category; `equals`/`hashCode` on identity only (kind + id, or category). |
+| `Subject` | Snapshot, item or category; `equals`/`hashCode` on identity only (kind + id, item name, or category). |
 | `TopicCategory` | General subjects, each with privacy, pleasantness and starting opinion. Only `WORK` so far. |
-| `Topic` | The fields above. Potency falls 1 every `DECAY_INTERVAL` (10) ticks; it is stored with the tick it was set and worked out on demand (`potencyAt`), so nothing ticks every topic every tick. Reigniting keeps the ticks already counted towards the next −1. Synchronized. |
+| `Topic` | The fields above. Potency falls 1 every `DECAY_INTERVAL` (10) ticks; it is stored with the tick it was set and worked out on demand (`potencyAt`), so nothing ticks every topic every tick. Reigniting keeps the ticks already counted towards the next −1. Being brought up stalls decay for `STALL_TICKS` (60). Synchronized. |
 | `TopicMemory` | Topics in a `HashMap` by subject, plus an active map of topics with potency above 0, pruned by a queue of expiry ticks. Choosing a topic only looks at the active ones, never at everything the Utopian ever had an opinion on. Enforces the 2000 limit. |
 | `TopicDefaults` | Privacy, pleasantness and starting opinion of a new topic by subject. |
 | `TopicExchange` | `choose` (what the speaker brings up) and `discuss` (what it does). |
 
 - **Where they live.** Generic topics are on `Colonist.getTopics()`, also reached as `ColonistMemory.getTopics()`: interactions only hold the two `Colonist`s. Relationship topics and the set of discussed subjects are on `Relationship`.
-- **Sources so far.** Doing: arriving at a recreation venue (`RecreationAction`, the specific venue) and starting work (`ActionManager`, the Work category). Seeing: a building newly remembered (`MemoryMap`'s remembered-building listener now passes the snapshot). Hearing: being told about a topic in a conversation. Seeing a building again does not reignite its topic (that would fire every tick it stays in view).
+- **Sources so far.** Doing: arriving at a recreation venue (`RecreationAction`, the specific venue), starting work (`ActionManager`, the Work category), eating something (`ConsumeAction`, the food), buying something (`BuyInteraction`, the item) and felling a tree (`ChopAction`, that tree). Seeing: a building newly remembered (`MemoryMap`'s remembered-building listener now passes the snapshot). Hearing: being told about a topic in a conversation. Seeing a building again does not reignite its topic (that would fire every tick it stays in view).
 - **Choosing.** Candidates are the speaker's active generic topics plus the relationship's, keeping those whose privacy is at most the pair's closeness (`Relationship.closeness()`, floored at 0, so privacy 0 or below is shared with anyone), weighted by potency. Subjects not yet discussed in the relationship come first; discussed ones only when nothing else is left.
-- **Discussing.** `ChitChatAction` and `CoworkerInteract` pick a topic when claimed (`InteractAction.usesTopics()`) and discuss it when they end, after their own platonic change. If the listener knows the subject, their topic is reignited (hearing) and 10% of the gap between the two opinions comes off both sides' platonic value. If not, they get a new heard topic (opinion 0, the speaker's pleasantness). Both relationships then record the subject as discussed, as a relationship topic with the conversation's doing potency. The timeline text gains "about <topic>".
-- **Placeholders** (`TODO author`) are marked in code: privacy everywhere 0; pleasantness and opinion 0 except recreation buildings (the Park example, 80 and 60, which Cafes share since they are both `BuildingType.RECREATION`); a newly heard topic's opinion is 0.
+- **Discussing.** `ChitChatAction` and `CoworkerInteract` pick a topic when claimed (`InteractAction.usesTopics()`) and discuss it when they end, after their own platonic change. The speaker's topic stalls (no decay for `Topic.STALL_TICKS`). If the listener knows the subject, their topic is reignited (hearing) and stalled too, and 10% of the gap between the two opinions comes off both sides' platonic value. If not, they get a new heard topic (opinion 0, the speaker's pleasantness). Both relationships then record the subject as discussed, as a relationship topic with the conversation's doing potency. The timeline text gains "about <topic>".
+- **Placeholders** (`TODO author`) are marked in code: the stall length (60 ticks); privacy everywhere 0; items, food and trees have pleasantness and opinion 0; pleasantness and opinion 0 except recreation buildings (the Park example, 80 and 60, which Cafes share since they are both `BuildingType.RECREATION`); a newly heard topic's opinion is 0.
 
 ## 7. Open points (author to decide)
 
