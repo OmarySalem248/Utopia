@@ -22,7 +22,7 @@ A new class, `Topic`. Topics are stored in a Utopian's **memory after they do so
 
 ### Potency
 - Starts at a **fixed value by how the Utopian got the topic**: **50 for doing** something, **10 for seeing** it, **5 for hearing** about it. Some events, such as marriage, can give extremely high starting potency.
-- **Decreases by 1 every tick.**
+- **Decreases by 1 every 10 ticks.** (Was every tick; changed by the author so topics last longer.)
 - **Increases when the topic is reignited**, by **10 for doing**, **5 for seeing**, **1 for hearing**.
 - When potency reaches 0 the topic is **not removed from memory**, but it is not used as a conversation piece unless it is **reignited**.
 - **All methods of reigniting count as external**: hearing about the subject, seeing it, doing it again, being asked about it.
@@ -91,7 +91,7 @@ Package `game.engine.colonist.topics`.
 |---|---|
 | `Subject` | Snapshot or category; `equals`/`hashCode` on identity only (kind + id, or category). |
 | `TopicCategory` | General subjects, each with privacy, pleasantness and starting opinion. Only `WORK` so far. |
-| `Topic` | The fields above. Potency is stored with the tick it was set and worked out on demand (`potencyAt`), so nothing ticks every topic every tick. Synchronized. |
+| `Topic` | The fields above. Potency falls 1 every `DECAY_INTERVAL` (10) ticks; it is stored with the tick it was set and worked out on demand (`potencyAt`), so nothing ticks every topic every tick. Reigniting keeps the ticks already counted towards the next −1. Synchronized. |
 | `TopicMemory` | Topics in a `HashMap` by subject, plus an active map of topics with potency above 0, pruned by a queue of expiry ticks. Choosing a topic only looks at the active ones, never at everything the Utopian ever had an opinion on. Enforces the 2000 limit. |
 | `TopicDefaults` | Privacy, pleasantness and starting opinion of a new topic by subject. |
 | `TopicExchange` | `choose` (what the speaker brings up) and `discuss` (what it does). |
@@ -108,4 +108,3 @@ Package `game.engine.colonist.topics`.
 - Whether the speaker's opinion should rub off on a listener who hears about something new, and how personality shapes starting opinions.
 - What, if anything, pleasantness does in an exchange.
 - Events for destroyed objects (a demolished building, a felled tree) that give or reignite topics.
-- Potency falls 1 a tick, so a topic from doing (50) is spent within 50 game minutes; in a 2-day headless run about 1 chat in 6 had an active topic.

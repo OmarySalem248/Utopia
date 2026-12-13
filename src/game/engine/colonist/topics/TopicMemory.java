@@ -92,7 +92,7 @@ public final class TopicMemory {
             return;
         }
         active.put(topic.getSubject(), topic);
-        expiries.add(new Expiry(tick + potency, topic.getSubject()));
+        expiries.add(new Expiry(topic.expiryTick(), topic.getSubject()));
     }
 
     /** Drop topics whose potency has run out. A reignited topic's older expiry is just skipped. */

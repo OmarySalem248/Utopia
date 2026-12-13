@@ -4,8 +4,8 @@ package game.engine.colonist.topics;
  * Something a Utopian has on their mind and can talk about (see docs/TOPICS_SYSTEM.md).
  * Privacy, pleasantness, opinion and potency all run -100..100.
  * <p>
- * Potency falls by 1 a tick. Rather than tick every topic of every Utopian, it is stored with the tick
- * it was last set and worked out on demand, stopping at 0. A topic at 0 stays in memory but is not used
+ * Potency falls by 1 every {@link #DECAY_INTERVAL} ticks. Rather than tick every topic of every Utopian,
+ * it is stored with the tick it was last set and worked out on demand, stopping at 0. A topic at 0 stays in memory but is not used
  * as a conversation piece until it is reignited.
  * <p>
  * Another Utopian's thread can reignite this topic during a conversation, so access is synchronized.
@@ -27,6 +27,9 @@ public final class Topic {
         public int startPotency() { return startPotency; }
         public int reignite()     { return reignite; }
     }
+
+    /** Ticks per -1 potency. */
+    public static final int DECAY_INTERVAL = 10;
 
     public static final int MIN = -100;
     public static final int MAX = 100;
@@ -58,10 +61,15 @@ public final class Topic {
 
     public synchronized void adjustOpinion(int delta) { opinion = clamp(opinion + delta); }
 
-    /** Potency at {@code tick}: the stored value less 1 per tick since, never below 0. */
+    /** Potency at {@code tick}: the stored value less 1 per {@link #DECAY_INTERVAL} ticks since, never below 0. */
     public synchronized int potencyAt(long tick) {
         if (potency <= 0) return potency;
-        return (int) Math.max(0, potency - Math.max(0, tick - potencyTick));
+        return (int) Math.max(0, potency - Math.max(0, tick - potencyTick) / DECAY_INTERVAL);
+    }
+
+    /** The tick potency reaches 0, if nothing reignites it. */
+    synchronized long expiryTick() {
+        return potencyTick + (long) Math.max(0, potency) * DECAY_INTERVAL;
     }
 
     /**
@@ -69,8 +77,11 @@ public final class Topic {
      * Only through {@link TopicMemory#reignite}, which keeps its active index up to date.
      */
     synchronized void reignite(Source source, long tick) {
-        potency = clamp(Math.max(0, potencyAt(tick)) + source.reignite);
-        potencyTick = tick;
+        int current = Math.max(0, potencyAt(tick));
+        // Keep the ticks already counted towards the next -1, so reigniting doesn't pause the decay
+        long partial = current > 0 ? Math.max(0, tick - potencyTick) % DECAY_INTERVAL : 0;
+        potency = clamp(current + source.reignite);
+        potencyTick = tick - partial;
     }
 
     private static int clamp(int value) { return Math.clamp(value, MIN, MAX); }

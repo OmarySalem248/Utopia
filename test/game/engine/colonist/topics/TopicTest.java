@@ -109,19 +109,32 @@ class TopicTest {
     }
 
     @Test
-    void potencyFallsOneATickAndReignitingRaisesIt() {
+    void potencyFallsOneEveryTenTicksAndReignitingRaisesIt() {
         TopicMemory memory = new TopicMemory();
         Subject p = park(12, 4, 0);
         memory.experience(p, Topic.Source.DID, 0);
         assertEquals(50, memory.get(p).potencyAt(0));
-        assertEquals(20, memory.get(p).potencyAt(30));
-        assertEquals(0, memory.get(p).potencyAt(80));
-        assertTrue(memory.activeTopics(80, t -> true).isEmpty(), "spent topics are not conversation pieces");
+        assertEquals(50, memory.get(p).potencyAt(9));
+        assertEquals(49, memory.get(p).potencyAt(10));
+        assertEquals(20, memory.get(p).potencyAt(300));
+        assertEquals(1, memory.activeTopics(499, t -> true).size());
+        assertEquals(0, memory.get(p).potencyAt(500));
+        assertTrue(memory.activeTopics(500, t -> true).isEmpty(), "spent topics are not conversation pieces");
         assertNotNull(memory.get(p), "but they stay in memory");
 
-        memory.experience(p, Topic.Source.SAW, 80);
-        assertEquals(5, memory.get(p).potencyAt(80));
-        assertEquals(1, memory.activeTopics(80, t -> true).size());
+        memory.experience(p, Topic.Source.SAW, 500);
+        assertEquals(5, memory.get(p).potencyAt(500));
+        assertEquals(1, memory.activeTopics(500, t -> true).size());
+    }
+
+    @Test
+    void reignitingDoesNotPauseTheDecay() {
+        TopicMemory memory = new TopicMemory();
+        Subject p = park(12, 4, 0);
+        memory.experience(p, Topic.Source.DID, 0);
+        memory.experience(p, Topic.Source.DID, 15); // 49 + 10, five ticks into the next 10
+        assertEquals(59, memory.get(p).potencyAt(15));
+        assertEquals(58, memory.get(p).potencyAt(20));
     }
 
     @Test
