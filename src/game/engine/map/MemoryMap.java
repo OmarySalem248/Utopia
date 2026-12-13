@@ -23,10 +23,10 @@ public class MemoryMap extends GameMap {
 
     Map<BuildingType,Map<Integer,BuildingSnapshot>> snaps = new HashMap();
 
-    /** Told the type of each building newly remembered (called inside observe: keep it cheap). */
-    private volatile Consumer<BuildingType> onBuildingRemembered = null;
+    /** Told each building newly remembered (called inside observe: keep it cheap). */
+    private volatile Consumer<BuildingSnapshot> onBuildingRemembered = null;
 
-    public void setOnBuildingRemembered(Consumer<BuildingType> listener) { this.onBuildingRemembered = listener; }
+    public void setOnBuildingRemembered(Consumer<BuildingSnapshot> listener) { this.onBuildingRemembered = listener; }
 
     public MemoryMap(Tile spawnTile) {
         // Start with minimum dimensions to contain the spawn tile
@@ -70,8 +70,8 @@ public class MemoryMap extends GameMap {
                 updating.setSnap(snapshot);
                 if (oldSnap != null) removeSnap(oldSnap);
                 logSnap(snapshot);
-                Consumer<BuildingType> listener = onBuildingRemembered;
-                if (listener != null) listener.accept(snapshot.type());
+                Consumer<BuildingSnapshot> listener = onBuildingRemembered;
+                if (listener != null) listener.accept(snapshot);
             }
         }
         else{

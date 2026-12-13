@@ -1,0 +1,106 @@
+package game.engine.colonist.topics;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.PriorityQueue;
+import java.util.function.Predicate;
+
+/**
+ * A store of topics keyed by {@link Subject}: a Utopian's generic topics, or the topics of one relationship.
+ * <p>
+ * Lookups by subject are hash lookups. Topics with potency above 0 are also kept in an active map, so
+ * choosing something to talk about only looks at what is on the Utopian's mind, never at every topic
+ * they have ever had. Potency decays without ticking (see {@link Topic}); each topic's expiry tick goes
+ * on a queue, and expired topics are dropped from the active map when the memory is next used.
+ * <p>
+ * Synchronized: in a conversation the speaker's thread reads and reignites the listener's topics.
+ * Lock order is always memory, then topic.
+ */
+public final class TopicMemory {
+
+    /** Total potency a memory holds before new topics need a really high start to get in. */
+    public static final int POTENCY_LIMIT = 2000;
+    /** Starting potency a new topic needs once the memory is at its limit. */
+    public static final int OVER_LIMIT_MIN_START = 100;
+
+    private record Expiry(long tick, Subject subject) {}
+
+    private final Map<Subject, Topic> topics = new HashMap<>();
+    private final Map<Subject, Topic> active = new HashMap<>();
+    private final PriorityQueue<Expiry> expiries = new PriorityQueue<>((a, b) -> Long.compare(a.tick, b.tick));
+
+    public synchronized Topic get(Subject subject) { return topics.get(subject); }
+
+    public synchronized boolean contains(Subject subject) { return topics.containsKey(subject); }
+
+    public synchronized int size() { return topics.size(); }
+
+    /**
+     * Add a new topic, unless the memory is at its potency limit and the topic doesn't start at
+     * {@link #OVER_LIMIT_MIN_START} or more. Nothing is ever dropped to make room.
+     * @return the topic, or null if it didn't get in (or the subject is already known)
+     */
+    public synchronized Topic add(Topic topic, long tick) {
+        if (topics.containsKey(topic.getSubject())) return null;
+        if (totalPotency(tick) >= POTENCY_LIMIT && topic.potencyAt(tick) < OVER_LIMIT_MIN_START) return null;
+        topics.put(topic.getSubject(), topic);
+        track(topic, tick);
+        return topic;
+    }
+
+    /** Reignite the topic on {@code subject} if there is one. @return it, or null */
+    public synchronized Topic reignite(Subject subject, Topic.Source source, long tick) {
+        Topic topic = topics.get(subject);
+        if (topic == null) return null;
+        topic.reignite(source, tick);
+        track(topic, tick);
+        return topic;
+    }
+
+    /**
+     * Reignite the topic on {@code subject}, or add a new one built from its defaults with the source's
+     * starting potency. @return the topic, or null if a new one didn't get in
+     */
+    public synchronized Topic experience(Subject subject, Topic.Source source, long tick) {
+        Topic known = reignite(subject, source, tick);
+        if (known != null) return known;
+        return add(TopicDefaults.create(subject, source.startPotency(), tick), tick);
+    }
+
+    /** Topics with potency above 0 at {@code tick} that pass {@code filter}; only the active ones are looked at. */
+    public synchronized List<Topic> activeTopics(long tick, Predicate<Topic> filter) {
+        prune(tick);
+        List<Topic> out = new ArrayList<>();
+        for (Topic t : active.values()) if (filter.test(t)) out.add(t);
+        return out;
+    }
+
+    /** Sum of the potency of every topic at {@code tick} (only active topics have any). */
+    public synchronized int totalPotency(long tick) {
+        prune(tick);
+        int total = 0;
+        for (Topic t : active.values()) total += t.potencyAt(tick);
+        return total;
+    }
+
+    private void track(Topic topic, long tick) {
+        int potency = topic.potencyAt(tick);
+        if (potency <= 0) {
+            active.remove(topic.getSubject());
+            return;
+        }
+        active.put(topic.getSubject(), topic);
+        expiries.add(new Expiry(tick + potency, topic.getSubject()));
+    }
+
+    /** Drop topics whose potency has run out. A reignited topic's older expiry is just skipped. */
+    private void prune(long tick) {
+        while (!expiries.isEmpty() && expiries.peek().tick <= tick) {
+            Subject subject = expiries.poll().subject;
+            Topic topic = active.get(subject);
+            if (topic != null && topic.potencyAt(tick) <= 0) active.remove(subject);
+        }
+    }
+}

@@ -1,0 +1,80 @@
+package game.engine.colonist.topics;
+
+/**
+ * Something a Utopian has on their mind and can talk about (see docs/TOPICS_SYSTEM.md).
+ * Privacy, pleasantness, opinion and potency all run -100..100.
+ * <p>
+ * Potency falls by 1 a tick. Rather than tick every topic of every Utopian, it is stored with the tick
+ * it was last set and worked out on demand, stopping at 0. A topic at 0 stays in memory but is not used
+ * as a conversation piece until it is reignited.
+ * <p>
+ * Another Utopian's thread can reignite this topic during a conversation, so access is synchronized.
+ */
+public final class Topic {
+
+    /** How the Utopian came by the topic: sets the starting potency and the reignite bonus. */
+    public enum Source {
+        DID(50, 10), SAW(10, 5), HEARD(5, 1);
+
+        final int startPotency;
+        final int reignite;
+
+        Source(int startPotency, int reignite) {
+            this.startPotency = startPotency;
+            this.reignite = reignite;
+        }
+
+        public int startPotency() { return startPotency; }
+        public int reignite()     { return reignite; }
+    }
+
+    public static final int MIN = -100;
+    public static final int MAX = 100;
+
+    private final Subject subject;
+    private final String description;
+    private final int privacy;
+    private final int pleasantness;
+    private int opinion;
+    private int potency;     // as of potencyTick
+    private long potencyTick;
+
+    public Topic(Subject subject, String description, int privacy, int pleasantness,
+                 int opinion, int potency, long tick) {
+        this.subject = subject;
+        this.description = description;
+        this.privacy = clamp(privacy);
+        this.pleasantness = clamp(pleasantness);
+        this.opinion = clamp(opinion);
+        this.potency = clamp(potency);
+        this.potencyTick = tick;
+    }
+
+    public Subject getSubject()      { return subject; }
+    public String getDescription()   { return description; }
+    public int getPrivacy()          { return privacy; }
+    public int getPleasantness()     { return pleasantness; }
+    public synchronized int getOpinion() { return opinion; }
+
+    public synchronized void adjustOpinion(int delta) { opinion = clamp(opinion + delta); }
+
+    /** Potency at {@code tick}: the stored value less 1 per tick since, never below 0. */
+    public synchronized int potencyAt(long tick) {
+        if (potency <= 0) return potency;
+        return (int) Math.max(0, potency - Math.max(0, tick - potencyTick));
+    }
+
+    /**
+     * Doing, seeing or hearing about it again (or being asked): potency goes up by the source's bonus.
+     * Only through {@link TopicMemory#reignite}, which keeps its active index up to date.
+     */
+    synchronized void reignite(Source source, long tick) {
+        potency = clamp(Math.max(0, potencyAt(tick)) + source.reignite);
+        potencyTick = tick;
+    }
+
+    private static int clamp(int value) { return Math.clamp(value, MIN, MAX); }
+
+    @Override
+    public String toString() { return description; }
+}

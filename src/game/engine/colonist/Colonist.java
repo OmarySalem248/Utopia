@@ -16,6 +16,7 @@ import game.engine.colonist.career.profession.Profession;
 import game.engine.colonist.career.profession.ProfessionRegistry;
 import game.engine.Colony;
 import game.engine.inventory.Inventory;
+import game.engine.colonist.topics.TopicMemory;
 import game.engine.relationships.Relationship;
 import game.engine.relationships.RelationshipSet;
 import game.engine.relationships.RelationshipType;
@@ -91,6 +92,11 @@ public class Colonist {
     }
 
     private RelationshipSet relationships;
+
+    // Generic topics (docs/TOPICS_SYSTEM.md). Kept here beside relationships because interactions only
+    // hold the two Colonists; the Utopian's own code reaches them through ColonistMemory.getTopics().
+    private final TopicMemory topics = new TopicMemory();
+    public TopicMemory getTopics() { return topics; }
 
     private PersonalityFactory personalityFactory;
 

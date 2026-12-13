@@ -43,6 +43,9 @@ import game.engine.colonist.desires.DesireSet;
 import game.engine.colonist.desires.NoticeTrigger;
 import game.engine.colonist.desires.Noticer;
 import game.engine.colonist.desires.NoticerRegistry;
+import game.engine.colonist.topics.Subject;
+import game.engine.colonist.topics.Topic;
+import game.engine.colonist.topics.TopicCategory;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -103,11 +106,13 @@ public class ActionManager {
         this.colonist    = avatar.getColonist();
         this.eventBus    = eventBus;
         memoryMap = new MemoryMap(startingTile);
-        this.memory      = new ColonistMemory(memoryMap,eventBus);
+        this.memory      = new ColonistMemory(memoryMap,eventBus,colonist.getTopics());
         this.handfull = (100 - colonist.getAge())*2;
-        memoryMap.setOnBuildingRemembered(type -> {
+        memoryMap.setOnBuildingRemembered(snap -> {
+            // Seeing a building for the first time (or a new one where another stood) gives a topic
+            memory.getTopics().experience(Subject.of(snap), Topic.Source.SAW, snap.getFirstObservedTick());
             synchronized (pendingTriggers) {
-                newlyRemembered.add(type);
+                newlyRemembered.add(snap.type());
                 pendingTriggers.add(NoticeTrigger.BUILDING_REMEMBERED);
             }
         });
@@ -335,6 +340,7 @@ public class ActionManager {
                 && !queue.isQueued(WorkAction.class) && !workDone) {
 
             queueWorkAction();
+            memory.getTopics().experience(Subject.of(TopicCategory.WORK), Topic.Source.DID, time.tick());
 
         }
 

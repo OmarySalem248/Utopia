@@ -29,6 +29,7 @@ Read the relevant one before changing a system:
 - [`docs/MINING_SYSTEM.md`](docs/MINING_SYSTEM.md): the underground mine map and mining.
 - [`docs/ECONOMY_SYSTEM.md`](docs/ECONOMY_SYSTEM.md): credits, wages, industry budgets, sale splits, the Exomarket and traders.
 - [`docs/CRAFTING_SYSTEM.md`](docs/CRAFTING_SYSTEM.md): workshops (Factory, Crafts Area), Internal Markets, and desires (Utopians' mental notes that send them shopping).
+- [`docs/TOPICS_SYSTEM.md`](docs/TOPICS_SYSTEM.md): topics: what Utopians remember and talk about, and how agreeing or disagreeing changes relationships.
 
 ## Conventions
 

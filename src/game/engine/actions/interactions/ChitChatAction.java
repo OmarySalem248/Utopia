@@ -27,7 +27,10 @@ public class ChitChatAction extends InteractAction {
     }
 
     @Override
-    public String timelineText() { return "chatted with " + c2.getName(); }
+    public String timelineText() { return "chatted with " + c2.getName() + aboutTopic(); }
+
+    @Override
+    protected boolean usesTopics() { return true; }
 
     @Override
     protected void onComplete() {

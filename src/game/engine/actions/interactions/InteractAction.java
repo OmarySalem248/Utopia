@@ -3,6 +3,8 @@ package game.engine.actions.interactions;
 import game.engine.actions.colonistActions.genericMacroActions.MacroAction;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.personality.PersonalityTraits;
+import game.engine.colonist.topics.Topic;
+import game.engine.colonist.topics.TopicExchange;
 import game.engine.event.timeline.Category;
 import game.engine.relationships.Relationship;
 import game.engine.relationships.RelationshipSet;
@@ -70,8 +72,28 @@ public abstract class InteractAction  extends MacroAction {
             c2.setInteractingUntil(now + duration);
             rel1.recordInteraction(now);
             rel2.recordInteraction(now);
-            return true;
         }
+        startTick = now;
+        // Outside the claim lock: choosing only takes the topic memories' own locks
+        if (usesTopics()) topic = TopicExchange.choose(c1, rel1, now, ThreadLocalRandom.current());
+        return true;
+    }
+
+    // ----- Topics (docs/TOPICS_SYSTEM.md) -----
+    private long startTick;
+    /** What colonist 1 chose to talk about, or null (no topics, or not a conversation). */
+    private Topic topic;
+    private TopicExchange.Result topicResult;
+
+    /** Whether this interaction is a conversation with a topic (chats, not ordering or buying). */
+    protected boolean usesTopics() { return false; }
+
+    public Topic getTopic() { return topic; }
+    public TopicExchange.Result getTopicResult() { return topicResult; }
+
+    /** " about <topic>" for timeline text, or "" with no topic. */
+    protected String aboutTopic() {
+        return topic == null ? "" : " about " + topic.getDescription();
     }
 
     /** Ticks before the same pair can have this interaction again; the relationship scales it. */
@@ -96,6 +118,8 @@ public abstract class InteractAction  extends MacroAction {
         ticksElapsed++;
         if (ticksElapsed >= duration || keepGoingRoll() < 50) {
             onComplete();
+            // The existing platonic change is in; now the opinions on the topic have their say
+            if (topic != null) topicResult = TopicExchange.discuss(c1, c2, rel1, rel2, topic, startTick + ticksElapsed);
             // Free both for their next conversation (claim reserved them for the full max duration)
             c1.setInteractingUntil(Long.MIN_VALUE);
             c2.setInteractingUntil(Long.MIN_VALUE);

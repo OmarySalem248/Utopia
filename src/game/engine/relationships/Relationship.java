@@ -1,8 +1,14 @@
 package game.engine.relationships;
 import game.engine.actions.interactions.InteractAction;
 import game.engine.colonist.Colonist;
+import game.engine.colonist.topics.Subject;
+import game.engine.colonist.topics.Topic;
+import game.engine.colonist.topics.TopicDefaults;
+import game.engine.colonist.topics.TopicMemory;
 
 import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.Set;
 
 public class Relationship {
     private Colonist other;      // the other colonist this relationship is with
@@ -56,6 +62,24 @@ public class Relationship {
     }
 
     public void recordInteraction(long now) { lastInteraction = now; }
+
+    // ----- Topics (docs/TOPICS_SYSTEM.md) -----
+    // Topics specific to this relationship, and every generic topic the pair has discussed.
+    private final TopicMemory topics = new TopicMemory();
+    private final Set<Subject> discussed = new HashSet<>();
+
+    public TopicMemory getTopics() { return topics; }
+
+    public synchronized boolean hasDiscussed(Subject subject) { return discussed.contains(subject); }
+
+    /** The owner talked about {@code subject} with the other Utopian: it becomes (or reignites) a topic here. */
+    public void recordDiscussion(Subject subject, String description, int pleasantness, int opinion, long tick) {
+        synchronized (this) { discussed.add(subject); }
+        if (topics.reignite(subject, Topic.Source.DID, tick) == null) {
+            topics.add(new Topic(subject, description, TopicDefaults.privacy(subject), pleasantness, opinion,
+                    Topic.Source.DID.startPotency(), tick), tick);
+        }
+    }
 
     public Colonist getOther() {
         return other;

@@ -1,0 +1,191 @@
+package game.engine.colonist.topics;
+
+import game.engine.actions.interactions.ChitChatAction;
+import game.engine.buildings.BuildingType;
+import game.engine.colonist.Colonist;
+import game.engine.colonist.career.profession.ProfessionRegistry;
+import game.engine.colonist.personality.Personality;
+import game.engine.colonist.personality.PersonalityTraits;
+import game.engine.map.tiles.BuildingSnapshot;
+import game.engine.map.tiles.Coords;
+import game.engine.relationships.Relationship;
+import game.engine.relationships.RelationshipType;
+import org.junit.jupiter.api.Test;
+
+import java.util.Map;
+import java.util.Random;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class TopicTest {
+
+    private static Colonist utopian(String name) {
+        return new Colonist(null, name, ProfessionRegistry.get("Unemployed"), 30, 1000, 1, 'F',
+                new Personality(Map.of(PersonalityTraits.FRIENDLINESS, 0)));
+    }
+
+    private static Subject park(int id, int col, long tick) {
+        return Subject.of(new BuildingSnapshot("Park", BuildingType.SOCIAL, id, new Coords(col, 3), tick));
+    }
+
+    private static Topic topic(Subject s, int opinion, int potency, long tick) {
+        return new Topic(s, s.name(), 0, 80, opinion, potency, tick);
+    }
+
+    private static Relationship rel(Colonist owner, Colonist other) {
+        Relationship r = new Relationship(owner, other, "None");
+        owner.getRelationships().addRelationship(r);
+        return r;
+    }
+
+    @Test
+    void twoUtopiansSnapshotsOfTheSameParkAreTheSameSubject() {
+        // Seen at different times, remembered in different places: still Park #12
+        assertEquals(park(12, 4, 100), park(12, 9, 5000));
+        assertEquals(park(12, 4, 100).hashCode(), park(12, 9, 5000).hashCode());
+        assertNotEquals(park(12, 4, 100), park(13, 4, 100));
+        assertNotEquals(park(12, 4, 100), Subject.of(TopicCategory.WORK));
+    }
+
+    @Test
+    void lovingAndHatingTheSameParkCostsPlatonicValue() {
+        Colonist a = utopian("A"), b = utopian("B");
+        Relationship ab = rel(a, b), ba = rel(b, a);
+        a.getTopics().add(topic(park(12, 4, 0), 100, 50, 0), 0);
+        b.getTopics().add(topic(park(12, 9, 0), -100, 10, 0), 0);
+
+        TopicExchange.Result r = TopicExchange.discuss(a, b, ab, ba, a.getTopics().get(park(12, 0, 0)), 1);
+
+        assertTrue(r.listenerKnew());
+        assertEquals(200, r.opinionGap());
+        assertEquals(-20, ab.getValue(RelationshipType.PLATONIC)); // 10% of the gap
+        assertEquals(-20, ba.getValue(RelationshipType.PLATONIC));
+    }
+
+    @Test
+    void aDifferentParkIsNotADisagreement() {
+        Colonist a = utopian("A"), b = utopian("B");
+        Relationship ab = rel(a, b), ba = rel(b, a);
+        a.getTopics().add(topic(park(12, 4, 0), 100, 50, 0), 0);
+        b.getTopics().add(topic(park(13, 4, 0), -100, 10, 0), 0);
+
+        TopicExchange.Result r = TopicExchange.discuss(a, b, ab, ba, a.getTopics().get(park(12, 0, 0)), 1);
+
+        assertFalse(r.listenerKnew());
+        assertEquals(0, ab.getValue(RelationshipType.PLATONIC));
+        // B has now heard of Park #12: a new topic with the hearing potency and no opinion
+        Topic heard = b.getTopics().get(park(12, 0, 0));
+        assertNotNull(heard);
+        assertEquals(Topic.Source.HEARD.startPotency(), heard.potencyAt(1));
+        assertEquals(0, heard.getOpinion());
+        assertEquals(80, heard.getPleasantness()); // universal: carried over from the speaker's topic
+    }
+
+    @Test
+    void closeOpinionsCostLittle() {
+        Colonist a = utopian("A"), b = utopian("B");
+        Relationship ab = rel(a, b), ba = rel(b, a);
+        Subject work = Subject.of(TopicCategory.WORK);
+        a.getTopics().add(topic(work, -80, 50, 0), 0);
+        b.getTopics().add(topic(work, -75, 50, 0), 0);
+
+        TopicExchange.discuss(a, b, ab, ba, a.getTopics().get(work), 1);
+
+        assertEquals(0, ab.getValue(RelationshipType.PLATONIC)); // gap 5: 10% rounds to nothing
+    }
+
+    @Test
+    void discussingMakesItATopicInBothRelationships() {
+        Colonist a = utopian("A"), b = utopian("B");
+        Relationship ab = rel(a, b), ba = rel(b, a);
+        Subject p = park(12, 4, 0);
+        a.getTopics().add(topic(p, 60, 50, 0), 0);
+
+        TopicExchange.discuss(a, b, ab, ba, a.getTopics().get(p), 1);
+
+        assertTrue(ab.hasDiscussed(p));
+        assertTrue(ba.hasDiscussed(p));
+        assertEquals(60, ab.getTopics().get(p).getOpinion());
+    }
+
+    @Test
+    void potencyFallsOneATickAndReignitingRaisesIt() {
+        TopicMemory memory = new TopicMemory();
+        Subject p = park(12, 4, 0);
+        memory.experience(p, Topic.Source.DID, 0);
+        assertEquals(50, memory.get(p).potencyAt(0));
+        assertEquals(20, memory.get(p).potencyAt(30));
+        assertEquals(0, memory.get(p).potencyAt(80));
+        assertTrue(memory.activeTopics(80, t -> true).isEmpty(), "spent topics are not conversation pieces");
+        assertNotNull(memory.get(p), "but they stay in memory");
+
+        memory.experience(p, Topic.Source.SAW, 80);
+        assertEquals(5, memory.get(p).potencyAt(80));
+        assertEquals(1, memory.activeTopics(80, t -> true).size());
+    }
+
+    @Test
+    void aFullMemoryOnlyTakesVeryPotentNewTopics() {
+        TopicMemory memory = new TopicMemory();
+        for (int i = 0; i < 20; i++) memory.add(topic(park(i, 0, 0), 0, 100, 0), 0);
+        assertEquals(TopicMemory.POTENCY_LIMIT, memory.totalPotency(0));
+
+        assertNull(memory.add(topic(park(100, 0, 0), 0, 50, 0), 0));
+        assertNotNull(memory.add(topic(park(101, 0, 0), 0, 100, 0), 0));
+        assertEquals(21, memory.size(), "nothing is dropped to make room");
+    }
+
+    @Test
+    void newTopicsComeBeforeOnesAlreadyDiscussed() {
+        Colonist a = utopian("A"), b = utopian("B");
+        Relationship ab = rel(a, b), ba = rel(b, a);
+        Subject old = park(1, 0, 0), fresh = park(2, 0, 0);
+        a.getTopics().add(topic(old, 0, 100, 0), 0);
+        a.getTopics().add(topic(fresh, 0, 1, 0), 0);
+        TopicExchange.discuss(a, b, ab, ba, a.getTopics().get(old), 0);
+
+        Random rng = new Random(1);
+        for (int i = 0; i < 50; i++) assertEquals(fresh, TopicExchange.choose(a, ab, 0, rng).getSubject());
+    }
+
+    @Test
+    void discussedTopicsAreUsedWhenThereIsNothingNew() {
+        Colonist a = utopian("A"), b = utopian("B");
+        Relationship ab = rel(a, b), ba = rel(b, a);
+        Subject p = park(1, 0, 0);
+        a.getTopics().add(topic(p, 0, 50, 0), 0);
+        TopicExchange.discuss(a, b, ab, ba, a.getTopics().get(p), 0);
+
+        assertEquals(p, TopicExchange.choose(a, ab, 1, new Random(1)).getSubject());
+    }
+
+    @Test
+    void privateTopicsNeedACloseRelationship() {
+        Colonist a = utopian("A"), b = utopian("B");
+        Relationship ab = rel(a, b);
+        Subject p = park(1, 0, 0);
+        a.getTopics().add(new Topic(p, "Park", 40, 0, 0, 50, 0), 0);
+
+        assertNull(TopicExchange.choose(a, ab, 0, new Random(1)));
+        ab.setValue(RelationshipType.PLATONIC, 40);
+        assertEquals(p, TopicExchange.choose(a, ab, 0, new Random(1)).getSubject());
+    }
+
+    @Test
+    void aChatIsAboutATopicAndDisagreementShowsInTheRelationship() {
+        Colonist a = utopian("A"), b = utopian("B");
+        a.getTopics().add(topic(park(12, 4, 0), 100, 50, 0), 0);
+        b.getTopics().add(topic(park(12, 9, 0), -100, 50, 0), 0);
+        ChitChatAction chat = new ChitChatAction(a, b);
+
+        assertTrue(chat.claim(0));
+        assertEquals(park(12, 0, 0), chat.getTopic().getSubject());
+        int ticks = 0;
+        while (!chat.tick()) ticks++;
+
+        assertEquals(200, chat.getTopicResult().opinionGap());
+        // ChitChat's +1 a tick, less the 20 for disagreeing
+        assertEquals(ticks + 1 - 20, a.getRelationships().get("B").getValue(RelationshipType.PLATONIC));
+        assertTrue(chat.timelineText().endsWith("about Park"));
+    }
+}
