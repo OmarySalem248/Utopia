@@ -15,17 +15,18 @@ import java.util.Objects;
  * thing can be found in every store from the same key.
  * <ul>
  *   <li>Buildings, environment objects and Utopians: the object's id.</li>
+ *   <li>A feature of a Utopian (their eyes, their laugh): the Utopian's id plus the feature's name.</li>
  *   <li>Items: the item's name, since items have no individual identity (everyone's UtopiaBars are one subject).</li>
  *   <li>Categories: the {@link TopicCategory}.</li>
  * </ul>
  */
 public final class Ref {
 
-    public enum Kind { BUILDING, ENVIRO, UTOPIAN, ITEM, CATEGORY }
+    public enum Kind { BUILDING, ENVIRO, UTOPIAN, FEATURE, ITEM, CATEGORY }
 
     private final Kind kind;
     private final int id;                 // object id; -1 for items and categories
-    private final String key;             // item name; null otherwise
+    private final String key;             // item or feature name; null otherwise
     private final TopicCategory category; // null unless CATEGORY
 
     private Ref(Kind kind, int id, String key, TopicCategory category) {
@@ -38,6 +39,8 @@ public final class Ref {
     public static Ref building(int id)              { return new Ref(Kind.BUILDING, id, null, null); }
     public static Ref enviro(int id)                { return new Ref(Kind.ENVIRO, id, null, null); }
     public static Ref utopian(Colonist utopian)     { return new Ref(Kind.UTOPIAN, utopian.getId(), null, null); }
+    /** Something about one Utopian that others notice (their eyes): a relationship-specific subject. */
+    public static Ref feature(Colonist utopian, String feature) { return new Ref(Kind.FEATURE, utopian.getId(), feature, null); }
     public static Ref item(String name)             { return new Ref(Kind.ITEM, -1, name, null); }
     public static Ref item(Item item)               { return item(item.getName()); }
     public static Ref category(TopicCategory c)     { return new Ref(Kind.CATEGORY, -1, null, c); }
@@ -60,6 +63,7 @@ public final class Ref {
     public String toString() {
         return switch (kind) {
             case ITEM -> "item:" + key;
+            case FEATURE -> "feature:" + id + ":" + key;
             case CATEGORY -> "category:" + category;
             default -> kind.name().toLowerCase() + ":" + id;
         };

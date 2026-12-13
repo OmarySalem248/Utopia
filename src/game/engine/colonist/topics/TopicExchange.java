@@ -93,7 +93,8 @@ public final class TopicExchange {
         return shared != null ? shared.getOpinion() : fallback;
     }
 
-    private static Topic weightedPick(List<Topic> candidates, long tick, RandomGenerator rng) {
+    /** One of {@code candidates}, chosen with chance in proportion to potency; null if none has any. */
+    public static Topic weightedPick(List<Topic> candidates, long tick, RandomGenerator rng) {
         int total = 0;
         int[] weights = new int[candidates.size()];
         for (int i = 0; i < weights.length; i++) {

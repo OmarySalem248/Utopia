@@ -79,7 +79,12 @@ The outcome of an exchange depends on both Utopians' opinions of the topic. Auth
 
 ## 5. Decisions
 
-- **Flirting** with relationship-specific topics comes later. `FlirtAction` and `DateAction` are still commented out.
+- **Flirting** uses relationship-specific topics (ported; `DateAction` is still commented out).
+    - A flirt is about a **feature** of the other Utopian ("Jeff's eyes"): `Ref.feature(utopian, name)`, kept in the flirter's relationship topics, not their generic ones. The list of features is a placeholder (`FlirtAction.FEATURES`: eyes, smile, laugh, voice, hair).
+    - Choosing: a feature already noticed but not yet flirted about; else a newly noticed one (seeing: potency 10); else any still on their mind; else one noticed again.
+    - Success is the original roll, unchanged: d100 + both romantic values + the flirter's romance / 10; over 90 lands, 80 to 90 comes across as creepy. No opinion gap applies. (The original added the success platonic +1 to the flirter's side twice; it now goes to each side once.)
+    - Afterwards the feature is stalled in the flirter's mind and recorded as discussed in both relationships.
+    - Who flirts: mutually attracted, unrelated adults (both over 18) with the original age-gap rules, neither taken, the flirter's romantic value under 50, and the original roll (d1 + both romantic values / 2000 over 0.5). A flirt replaces that tick's chat or shop talk.
 - **Memory limit:** at a total potency of 2000, a new topic gets in only if it starts at **100 or more**.
 - **Subject reference: snapshots plus categories.** A subject is a snapshot of a specific object (a building, environment object or Utopian: its kind, id, name, where it was seen and when), a kind of item (items have no individual identity, so the item's name identifies it), or a general category (`TopicCategory`, such as Work). It never holds the live object, so a demolished building or felled tree leaves a stale but valid topic.
 - **Two Utopians recognise the same subject.** A subject's identity is its kind plus the object's id (or the item's name, or the category). The name, place and tick are only what that Utopian remembers. Two Utopians' snapshots of Park #12 are the same subject, so if one loves Park #12 and the other hates it, they disagree. Park #12 and Park #13 are different subjects.

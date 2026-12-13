@@ -75,7 +75,7 @@ public abstract class InteractAction  extends MacroAction {
         }
         startTick = now;
         // Outside the claim lock: choosing only takes the topic memories' own locks
-        if (usesTopics()) topic = TopicExchange.choose(c1, rel1, now, ThreadLocalRandom.current());
+        topic = chooseTopic(now);
         return true;
     }
 
@@ -87,6 +87,16 @@ public abstract class InteractAction  extends MacroAction {
 
     /** Whether this interaction is a conversation with a topic (chats, not ordering or buying). */
     protected boolean usesTopics() { return false; }
+
+    /** What colonist 1 brings up, chosen when the interaction is claimed: a generic or relationship topic by default. */
+    protected Topic chooseTopic(long now) {
+        return usesTopics() ? TopicExchange.choose(c1, rel1, now, ThreadLocalRandom.current()) : null;
+    }
+
+    /** Talking about {@code topic} once the interaction ends: opinions and relationships, by default. */
+    protected TopicExchange.Result discussTopic(Topic topic, long tick) {
+        return TopicExchange.discuss(c1, c2, rel1, rel2, topic, tick);
+    }
 
     public Topic getTopic() { return topic; }
 
@@ -122,7 +132,7 @@ public abstract class InteractAction  extends MacroAction {
         if (ticksElapsed >= duration || keepGoingRoll() < 50) {
             onComplete();
             // The existing platonic change is in; now the opinions on the topic have their say
-            if (topic != null) topicResult = TopicExchange.discuss(c1, c2, rel1, rel2, topic, currentTick());
+            if (topic != null) topicResult = discussTopic(topic, currentTick());
             // Free both for their next conversation (claim reserved them for the full max duration)
             c1.setInteractingUntil(Long.MIN_VALUE);
             c2.setInteractingUntil(Long.MIN_VALUE);

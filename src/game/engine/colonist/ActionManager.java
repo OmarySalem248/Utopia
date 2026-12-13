@@ -15,6 +15,7 @@ import game.engine.event.GameEventType;
 import game.engine.actions.colonistActions.genericMacroActions.RecreationAction;
 import game.engine.actions.interactions.ChitChatAction;
 import game.engine.actions.interactions.CoworkerInteract;
+import game.engine.actions.interactions.FlirtAction;
 import game.engine.actions.interactions.InteractAction;
 import game.engine.colonist.memory.search.SearchResult;
 import game.engine.map.tiles.BuildingSnapshot;
@@ -51,6 +52,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class ActionManager {
 
@@ -482,7 +484,10 @@ public class ActionManager {
                 // Both in their shared workplace: talk shop instead of small talk
                 boolean coworkers = here != null && colonist.getAssignedBuilding() == here
                         && them.getAssignedBuilding() == here;
-                InteractAction chat = coworkers
+                // Attracted and single: sometimes a flirt instead
+                InteractAction chat = FlirtAction.wantsToFlirt(colonist, them, ThreadLocalRandom.current())
+                        ? new FlirtAction(colonist, them)
+                        : coworkers
                         ? new CoworkerInteract(colonist, them)
                         : new ChitChatAction(colonist, them);
                 if (chat.claim(time.tick())) {

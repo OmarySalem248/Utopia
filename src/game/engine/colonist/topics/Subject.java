@@ -48,6 +48,11 @@ public final class Subject {
         return new Subject(Ref.utopian(utopian), utopian.getName(), null, null, null, tick);
     }
 
+    /** A feature of {@code utopian} that someone noticed ("Jeff's eyes"): kept in that relationship's topics. */
+    public static Subject feature(Colonist utopian, String feature, long tick) {
+        return new Subject(Ref.feature(utopian, feature), utopian.getName() + "'s " + feature, null, null, null, tick);
+    }
+
     /** A kind of item (Utopiberries, a chair): everyone's topic on it is the same subject. */
     public static Subject of(Item item) {
         return new Subject(Ref.item(item), item.getName(), null, item.getType(), null, 0);
