@@ -1,5 +1,6 @@
 package game.engine.event.events;
 
+import game.engine.event.domain.MineEvent;
 import game.engine.inventory.items.ItemStack;
 import game.engine.mine.MineCoords;
 
@@ -9,7 +10,7 @@ import java.util.List;
  * A miner hits the mine tile at {@code target} and, if {@code take} > 0, takes that many of its
  * items. The MineMap fills in {@code result}.
  */
-public record MineDamageEvent(MineCoords target, int damage, int take, Result result) {
+public record MineDamageEvent(MineCoords target, int damage, int take, Result result) implements MineEvent {
 
     public MineDamageEvent(MineCoords target, int damage, int take) {
         this(target, damage, take, new Result());

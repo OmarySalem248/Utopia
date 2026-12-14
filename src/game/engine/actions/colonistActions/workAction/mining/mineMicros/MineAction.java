@@ -3,8 +3,6 @@ package game.engine.actions.colonistActions.workAction.mining.mineMicros;
 import game.engine.actions.colonistActions.genericMicroActions.MicroAction;
 import game.engine.colonist.ActionManager;
 import game.engine.colonist.memory.MineMemory;
-import game.engine.event.GameEvent;
-import game.engine.event.GameEventType;
 import game.engine.event.timeline.Category;
 import game.engine.event.timeline.Importance;
 import game.engine.event.events.MineDamageEvent;
@@ -53,7 +51,7 @@ public class MineAction extends MicroAction {
         if (!colonistam.status().getshouldWork()) return true;  // shift over
 
         MineDamageEvent hit = new MineDamageEvent(target, MineTile.BASIC_MINER_DAMAGE, colonist.getMiningAbility());
-        colonistam.getEventBus().fire(new GameEvent<>(GameEventType.MINE_DAMAGE, hit));
+        colonistam.getEventBus().mine().fire(hit);
         colonist.modEnergy(-1);
 
         if (hit.result().gone) {

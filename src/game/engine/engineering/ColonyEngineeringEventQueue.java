@@ -8,7 +8,7 @@ import java.util.List;
 
 /**
  * The colony-wide queue that workshops' {@link EngineeringRequest}s arrive in (through the
- * {@code ENGINEERING_REQUEST} event). Each request goes to the nearest Engineering Hub; with no hub
+ * {@code EngineeringRequest} on the engineering bus). Each request goes to the nearest Engineering Hub; with no hub
  * yet it waits here until one is added. Fed from the Swing thread, read by the clock: synchronized.
  */
 public class ColonyEngineeringEventQueue {

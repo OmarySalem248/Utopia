@@ -3,9 +3,7 @@ package game.engine.colonist.memory;
 
 
 import game.engine.event.events.ColonistCastRayEvent;
-import game.engine.event.GameEvent;
 import game.engine.event.GameEventBus;
-import game.engine.event.GameEventType;
 import game.engine.map.MemoryMap;
 import game.engine.map.tiles.Tile;
 
@@ -29,7 +27,7 @@ public class FOVCalculator {
                 if (dx * dx + dy * dy > radius * radius) continue; // circular FOV
 
 
-                eventBus.fire(new GameEvent<>(GameEventType.COLONIST_CASTRAY, new ColonistCastRayEvent(visible,origin,dx,dy, memMap)));
+                eventBus.map().fire(new ColonistCastRayEvent(visible,origin,dx,dy, memMap));
 
             }
         }

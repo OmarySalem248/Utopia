@@ -34,13 +34,13 @@ Every sale is divided by the selling building's `SaleSplit`: a player share, a s
 | Exomarket | Trader | 60% player, 10% trader, 20% Engineering, 10% Mining |
 | Internal Market | Serving trader | 20% player, 30% trader, 30% Engineering, 10% Mining, 10% Woodcutting |
 
-A sale is announced with a `SALE` event (`SaleEvent`: total, split, seller, what); `EventManager` hands it to `Treasury.applySale`, so colonists never touch `Colony`.
+A sale is announced with a `SaleEvent` (total, split, seller, what) on the economy bus; `EconomyHandlers` hands it to `Treasury.applySale`, so colonists never touch `Colony`.
 
 ### Café meals
 
 - Prices are on the food (`Preparable.getPrice()`): Muffin 10, Smoothie 5.
 - `Restaurant.chooseFor(customer)` only picks what the customer's wallet can pay for. Staff meals (`chooseFor(barista, true)`) are free: no payment, no split.
-- `Restaurant.placeOrder` takes the price from the customer's wallet and the `Order` holds it. A cancelled order refunds it; on hand-over the barista fires `SALE` with it.
+- `Restaurant.placeOrder` takes the price from the customer's wallet and the `Order` holds it. A cancelled order refunds it; on hand-over the barista fires a `SaleEvent` with it.
 
 ### The Exomarket
 
@@ -48,12 +48,12 @@ A sale is announced with a `SALE` event (`SaleEvent`: total, split, seller, what
 - List prices (`PriceList`, every price a multiple of 10, shared by both markets): Stone 10, Wood 20, Uberry Seed 10, Utopiberry 10, Utopia Bar 20, Copper Ore 50, Iron Ore 60, Gold Ore 150, Ruby 400, Diamond 600, Copper Ingot 70, Iron Ingot 80, Gold Ingot 190, Wooden Chair 300, Wooden Table 600.
 - **Export tax**: outside buyers pay the list price + `Exomarket.EXPORT_TAX_PCT` (10%, rounded down), e.g. a chair sells for 330. The whole amount goes through the split.
 - The player puts goods up for sale in the market panel (`MarketPanel`, both markets): a `SellOrder` (item, quantity), cancellable.
-- `TraderAction` (see `COLONIST_ACTIONS.md`) fetches the goods from storage into the market and sells them: `Exomarket.sell(order)` takes them out of the market's inventory and returns the credits, then the trader fires `SALE`.
+- `TraderAction` (see `COLONIST_ACTIONS.md`) fetches the goods from storage into the market and sells them: `Exomarket.sell(order)` takes them out of the market's inventory and returns the credits, then the trader fires a `SaleEvent`.
 
 ### Internal Markets
 
 - Buildable (70 Wood, 70 Stone, 2 Traders), `BuildingType.MARKET`. Same sell orders and panel as the Exomarket; `Market` is the shared base.
-- Utopians buy one item at a time at the list price, from their wallet, from an on-duty trader (`ShopAction` → `BuyInteraction` → `InternalMarket.buy`), then fire `SALE` with the trader as seller. What sends them shopping is a desire: see `CRAFTING_SYSTEM.md`.
+- Utopians buy one item at a time at the list price, from their wallet, from an on-duty trader (`ShopAction` → `BuyInteraction` → `InternalMarket.buy`), then fire a `SaleEvent` with the trader as seller. What sends them shopping is a desire: see `CRAFTING_SYSTEM.md`.
 
 ## UI
 

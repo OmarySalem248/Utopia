@@ -10,9 +10,7 @@ import game.engine.colonist.ColonistAvatar;
 import game.engine.colonist.ColonistGen;
 import game.engine.economy.Payroll;
 import game.engine.event.EventManager;
-import game.engine.event.GameEvent;
 import game.engine.event.GameEventBus;
-import game.engine.event.GameEventType;
 import game.engine.event.events.UtopianReady;
 import game.engine.event.timeline.Category;
 import game.engine.event.timeline.Importance;
@@ -132,8 +130,8 @@ public class Game {
         colony.initializeRelationships();
         if (home != null) home.addResident(c);
         colony.setStatus("The colony welcomes " + c.getName());
-        eventBus.fire(new GameEvent<>(GameEventType.TIMELINE, new TimelineEntry(clock.now(),
-                Importance.NOTABLE, Category.OTHER, c, "came out of the Utopilab")));
+        eventBus.timeline().fire(new TimelineEntry(clock.now(),
+                Importance.NOTABLE, Category.OTHER, c, "came out of the Utopilab"));
         return true;
     }
 

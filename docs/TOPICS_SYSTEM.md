@@ -105,7 +105,7 @@ Package `game.engine.colonist.topics`.
 | `experience.OpinionShaper` | `react(experience, ...)`: the one place an experience becomes a topic and an opinion change, with one branch per kind. A new kind is a new interface, a `permits` entry on `Experience` and a branch here; the compiler points out any switch that misses it. |
 
 - **Where they live.** Generic topics are on `Colonist.getTopics()`, also reached as `ColonistMemory.getTopics()`: interactions only hold the two `Colonist`s. Relationship topics and the set of discussed subjects are on `Relationship`.
-- **One function for experiences.** Every way a Utopian gets a topic or changes their mind from what they do goes through `ActionManager.experience(Experience)`. It goes into the `Mind`'s inbox (safe from any thread, e.g. Payroll's), which `Mind.absorb` takes in at the start of the Utopian's next tick: topics through `OpinionShaper.react`, then desires (the same records trigger noticers, see `CRAFTING_SYSTEM.md`). `OpinionShaper.react` which creates or reignites the topic with the right source and moves the opinion:
+- **One function for experiences.** Every way a Utopian gets a topic or changes their mind from what they do goes through `ActionManager.experience(Experience)`. It is fired on the Utopian's own bus (safe from any thread, e.g. Payroll's), drained at the start of their next tick: the `Mind` subscribes topics through `OpinionShaper.react` and the desire wake-ups, and noticers subscribe to the records they care about (see `EVENT_SYSTEM.md` and `CRAFTING_SYSTEM.md`). `OpinionShaper.react` which creates or reignites the topic with the right source and moves the opinion:
 
     | Experience | Raised by | Topic | Opinion change |
     |---|---|---|---|

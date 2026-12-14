@@ -6,8 +6,6 @@ import game.engine.buildings.projects.BuildingProject;
 import game.engine.buildings.projects.Progress;
 import game.engine.colonist.ActionManager;
 import game.engine.event.events.BuildingCompleteEvent;
-import game.engine.event.GameEvent;
-import game.engine.event.GameEventType;
 import game.engine.event.timeline.Category;
 import game.engine.event.timeline.Importance;
 
@@ -43,8 +41,7 @@ public class ConstructAction extends MicroAction {
         if (!project.isCompleted()) {
             if (hub != null) hub.completeProject(project);
             else project.setProgress(Progress.DONE);
-            colonistam.getEventBus().fire(new GameEvent<>(GameEventType.BUILDING_COMPLETE,
-                    new BuildingCompleteEvent(project)));
+            colonistam.getEventBus().engineering().fire(new BuildingCompleteEvent(project));
             finished = true;
         }
         return true;

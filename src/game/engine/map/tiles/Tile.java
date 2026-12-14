@@ -5,9 +5,7 @@ import game.engine.buildings.Building;
 import game.engine.buildings.projects.BuildingProject;
 import game.engine.colonist.ColonistAvatar;
 import game.engine.environment.EnviroObject;
-import game.engine.event.GameEvent;
 import game.engine.event.GameEventBus;
-import game.engine.event.GameEventType;
 import game.engine.event.events.TileGetNeighboursEvent;
 import game.engine.map.GameMap;
 
@@ -130,7 +128,7 @@ public class Tile {
     public List<Tile> getNeighbours(GameEventBus eventBus) {
 
         List<Tile> neighbours = new ArrayList<>();
-        eventBus.fire(new GameEvent<>(GameEventType.TILE_NEIGHBOURS,new TileGetNeighboursEvent(this, neighbours)));
+        eventBus.map().fire(new TileGetNeighboursEvent(this, neighbours));
         return neighbours;
     }
 

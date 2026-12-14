@@ -6,7 +6,7 @@ Every tick, a colonist's `ActionManager` picks what matters and ticks its queue.
 
 1. **`GameClock.tick()`** (1 tick = 1 game minute). Runs due scheduled `Tickable`s (incubators, building completion) on the clock thread, then ticks every avatar. Colonists that could interact are grouped on one thread; groups run in parallel, so shared objects need `synchronized`.
 2. **`ActionManager.run()`** (per colonist). The colonist's brain; it never does work itself.
-   - a. Perceive: update the memory map (field of view), notice arriving home, then `Mind.absorb` everything experienced since last tick (see "Experiences" below).
+   - a. Perceive: update the memory map (field of view), notice arriving home, then drain their own bus of everything experienced since last tick (see "Experiences" below).
    - b. Body (asleep too): social battery, hunger, the hunger effect, the `EffectsManager`.
    - c. Decide: ask the **drives** (`engine.colonist.drives`) in order; each may queue actions, and one returning true stops the rest (asleep colonists skip this).
    - d. Status = name of the queue's top action, then `queue.tick()`.
@@ -70,7 +70,7 @@ Tiredness is a `Tiredness` level from `Colonist.getTiredness()`: NIGHT_TIRED (en
 
 ### Experiences
 
-Everything that happens to a Utopian (eating, a park visit, a paid hour, seeing a building, arriving home, the wallet changing) is an `Experience` record (`engine.colonist.topics.experience`), raised with `ActionManager.experience(...)` from any thread. It goes into the `Mind`'s inbox, and `Mind.absorb` takes the lot in at the start of the next tick, on the Utopian's own thread: topics and opinions first (`OpinionShaper`), then desires (blocked ones a new building or more money may free, then each `Noticer` whose experience types came up, once). See `TOPICS_SYSTEM.md` and `CRAFTING_SYSTEM.md`.
+Everything that happens to a Utopian (eating, a park visit, a paid hour, seeing a building, arriving home, the wallet changing) is an `Experience` record (`engine.colonist.topics.experience`), raised with `ActionManager.experience(...)` from any thread. It is fired on the Utopian's own bus (`ActionManager.events()`, a `QueuedEventBus<Experience>`), drained at the start of their next tick on their own thread. Its subscribers: the `Mind` (every experience to `OpinionShaper` for topics and opinions; `Saw` and `WalletChanged` free blocked desires) and each `Noticer` for the experience types it subscribed to. See `EVENT_SYSTEM.md`. See `TOPICS_SYSTEM.md` and `CRAFTING_SYSTEM.md`.
 
 ### The body
 

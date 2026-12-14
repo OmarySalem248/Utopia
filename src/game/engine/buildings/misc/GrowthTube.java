@@ -1,9 +1,7 @@
 package game.engine.buildings.misc;
 
 import game.engine.colonist.UtopianDesign;
-import game.engine.event.GameEvent;
 import game.engine.event.GameEventBus;
-import game.engine.event.GameEventType;
 import game.engine.event.ScheduleRequest;
 import game.engine.event.events.UtopianReady;
 import game.engine.time.GameTime;
@@ -11,7 +9,7 @@ import game.engine.time.Tickable;
 
 /**
  * One tube in a {@link Utopilab}: grows one utopian for {@link UtopianDesign#GROW_TICKS}, then fires
- * {@code UTOPIAN_READY}. If they can't come out yet (no free home), it holds them and asks again every
+ * a {@code UtopianReady} event on the population bus. If they can't come out yet (no free home), it holds them and asks again every
  * {@link #CHECK_INTERVAL_TICKS}. Read by Swing, ticked by the clock, so synchronized.
  */
 public class GrowthTube implements Tickable {
@@ -39,7 +37,7 @@ public class GrowthTube implements Tickable {
             this.startTick = nowTick;
             this.waiting = false;
         }
-        bus.fire(new GameEvent<>(GameEventType.SCHEDULE_TICKABLE, new ScheduleRequest(this, CHECK_INTERVAL_TICKS)));
+        bus.time().fire(new ScheduleRequest(this, CHECK_INTERVAL_TICKS));
         return true;
     }
 
@@ -57,7 +55,7 @@ public class GrowthTube implements Tickable {
             if (time.tick() - startTick < UtopianDesign.GROW_TICKS) return CHECK_INTERVAL_TICKS;
             ready = design;
         }
-        bus.fire(new GameEvent<>(GameEventType.UTOPIAN_READY, new UtopianReady(this, ready, lab)));
+        bus.population().fire(new UtopianReady(this, ready, lab));
         synchronized (this) {
             if (design == null) return -1; // stepped out
             waiting = true;

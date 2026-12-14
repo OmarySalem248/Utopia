@@ -9,8 +9,6 @@ import game.engine.buildings.workplaces.Exomarket;
 import game.engine.buildings.workplaces.Market;
 import game.engine.colonist.ActionManager;
 import game.engine.colonist.memory.search.ClassSearch;
-import game.engine.event.GameEvent;
-import game.engine.event.GameEventType;
 import game.engine.event.events.SaleEvent;
 import game.engine.map.tiles.Coords;
 
@@ -22,7 +20,7 @@ import game.engine.map.tiles.Coords;
  *    rest from storage into the market;
  * 4. otherwise wait: for sell orders, or at an Internal Market for Utopians to come and buy (they
  *    drive the purchase, see ShopAction; the trader only has to be on duty).
- * Exomarket sales go through the SALE event and are divided by the market's split (the trader gets the seller's share).
+ * Exomarket sales go through a SaleEvent on the economy bus and are divided by the market's split (the trader gets the seller's share).
  */
 public class TraderAction extends WorkAction {
 
@@ -91,8 +89,7 @@ public class TraderAction extends WorkAction {
         int credits = market.sell(order);
         if (credits <= 0) return;
         String what = order.getItemClass().getSimpleName() + " at the Exomarket";
-        colonistam.getEventBus().fire(new GameEvent<>(GameEventType.SALE,
-                new SaleEvent(credits, market.getSplit(), colonist, what)));
+        colonistam.getEventBus().economy().fire(new SaleEvent(credits, market.getSplit(), colonist, what));
         colonistam.record(timelineImportance(), timelineCategory(), colonist, "sold " + order.getItemClass().getSimpleName()
                 + " for " + credits + " credits");
     }

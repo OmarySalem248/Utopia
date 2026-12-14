@@ -3,9 +3,7 @@ package game.engine.buildings.workplaces;
 import game.engine.colonist.career.job.FarmJob;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.ColonistAvatar;
-import game.engine.event.GameEvent;
 import game.engine.event.GameEventBus;
-import game.engine.event.GameEventType;
 import game.engine.event.ScheduleRequest;
 import game.engine.inventory.items.plant.Plant;
 import game.engine.inventory.items.seed.Seed;
@@ -50,8 +48,7 @@ public class PlantIncubater implements Tickable {
         // twice as often, and every replant would stack another chain on top.
         if (!scheduled) {
             scheduled = true;
-            eventBus.fire(new GameEvent<>(GameEventType.SCHEDULE_TICKABLE,
-                    new ScheduleRequest(this, GROWTH_INTERVAL_TICKS)));
+            eventBus.time().fire(new ScheduleRequest(this, GROWTH_INTERVAL_TICKS));
         }
     }
 

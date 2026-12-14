@@ -62,10 +62,7 @@ public abstract class WorkAction  extends MacroAction {
         colonist.modEnergy(-colonist.getEffort());
 
         if (produced != null) {
-            colonistam.getEventBus().fire(new GameEvent<>(
-                    GameEventType.RESOURCE_PRODUCED,
-                    new ResourceProducedEvent(produced, colonist.getName())
-            ));
+            colonistam.getEventBus().economy().fire(new ResourceProducedEvent(produced, colonist.getName()));
 
         }
         return true;

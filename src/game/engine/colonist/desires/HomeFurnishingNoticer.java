@@ -2,6 +2,7 @@ package game.engine.colonist.desires;
 
 import game.engine.colonist.topics.experience.Experience;
 import game.engine.colonist.topics.experience.HomeExperience;
+import game.engine.event.EventBus;
 import game.engine.buildings.Building;
 import game.engine.buildings.Dwelling;
 import game.engine.colonist.ActionManager;
@@ -11,8 +12,6 @@ import game.engine.inventory.Inventory;
 import game.engine.map.tiles.BuildingSnapshot;
 import game.engine.time.GameTime;
 
-import java.util.Set;
-
 /**
  * At home, a Utopian looks around (refreshing their memory of what's in it) and notes any furniture
  * the home is short of: one table per house, one chair per resident.
@@ -20,12 +19,14 @@ import java.util.Set;
 public class HomeFurnishingNoticer implements Noticer {
 
     @Override
-    public Set<Class<? extends Experience>> triggers() {
-        return Set.of(HomeExperience.ArrivedHome.class, HomeExperience.ContentsChanged.class);
+    public void subscribe(ActionManager am, EventBus<Experience> events) {
+        events.subscribe(HomeExperience.ArrivedHome.class, e -> notice(am));
+        events.subscribe(HomeExperience.ContentsChanged.class, e -> notice(am));
     }
 
-    @Override
-    public void notice(ActionManager am, DesireSet desires, GameTime time) {
+    private void notice(ActionManager am) {
+        DesireSet desires = am.getMemory().getDesires();
+        GameTime time = am.getTime();
         Dwelling home = am.getColonist().getDwelling();
         Building here = am.getCurrentTile().getBuilding();
         if (home == null || here != home) return;

@@ -2,9 +2,7 @@ package game.engine.economy;
 
 import game.engine.Colony;
 import game.engine.colonist.Colonist;
-import game.engine.event.GameEvent;
 import game.engine.event.GameEventBus;
-import game.engine.event.GameEventType;
 import game.engine.event.timeline.Category;
 import game.engine.event.timeline.Importance;
 import game.engine.event.timeline.TimelineEntry;
@@ -57,8 +55,8 @@ public class Payroll implements Tickable {
                 unpaid++;
                 c.recordUnpaidHour();
                 c.modMood(UNPAID_MOOD);
-                bus.fire(new GameEvent<>(GameEventType.TIMELINE, new TimelineEntry(time, Importance.NOTABLE, Category.JOB, c,
-                        "wasn't paid for an hour's work (" + c.getUnpaidHours() + " unpaid hours)")));
+                bus.timeline().fire(new TimelineEntry(time, Importance.NOTABLE, Category.JOB, c,
+                        "wasn't paid for an hour's work (" + c.getUnpaidHours() + " unpaid hours)"));
             }
         }
         if (paid + unpaid > 0) {

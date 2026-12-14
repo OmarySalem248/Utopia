@@ -1,5 +1,6 @@
 package game.engine.buildings;
 
+import game.engine.buildings.events.OrderPlaced;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.career.job.BaristaJob;
 import game.engine.economy.SaleSplit;
@@ -59,7 +60,7 @@ public abstract class Restaurant extends EmployingBuilding {
     }
 
     /**
-     * Takes the order (from the ORDER_PLACED event): the customer pays (held until the hand-over), its
+     * Takes the order (from an OrderPlacedEvent on the economy bus): the customer pays (held until the hand-over), its
      * ingredients come out of stock and it goes to the restaurant's list and its barista's.
      * Cancelled if the ingredients have gone meanwhile or the customer can't pay.
      */
@@ -88,6 +89,7 @@ public abstract class Restaurant extends EmployingBuilding {
         orders.removeIf(o -> !o.isOpen());
         orders.add(order);
         if (order.getBarista().getJob() instanceof BaristaJob job) job.addOrder(order);
+        events().fire(new OrderPlaced(order));
     }
 
     /** Open orders, oldest first. */

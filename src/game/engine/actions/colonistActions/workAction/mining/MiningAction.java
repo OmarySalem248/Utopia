@@ -13,8 +13,6 @@ import game.engine.colonist.ActionManager;
 import game.engine.colonist.memory.MineMemory;
 import game.engine.colonist.memory.ToDo;
 import game.engine.colonist.memory.TodoType;
-import game.engine.event.GameEvent;
-import game.engine.event.GameEventType;
 import game.engine.event.events.MineObserveEvent;
 import game.engine.inventory.Delivery;
 import game.engine.inventory.Inventory;
@@ -82,8 +80,7 @@ public class MiningAction extends WorkAction {
 
         // Underground, look around every tick: cave tiles seen are remembered
         if (mem.isInMine()) {
-            colonistam.getEventBus().fire(new GameEvent<>(GameEventType.MINE_OBSERVE,
-                    new MineObserveEvent(mem.getPosition(), mem)));
+            colonistam.getEventBus().mine().fire(new MineObserveEvent(mem.getPosition(), mem));
         }
 
         // Let running steps finish before deciding anything new
@@ -152,8 +149,7 @@ public class MiningAction extends WorkAction {
             }
             // 2. Enter the MineMap at (mineX, mineY, 0)
             mem.enter(mineCoords.x(), mineCoords.y());
-            colonistam.getEventBus().fire(new GameEvent<>(GameEventType.MINE_OBSERVE,
-                    new MineObserveEvent(mem.getPosition(), mem)));
+            colonistam.getEventBus().mine().fire(new MineObserveEvent(mem.getPosition(), mem));
         }
 
         // 3. Pick the tile to mine (again each time: what the miner has seen may change the answer)

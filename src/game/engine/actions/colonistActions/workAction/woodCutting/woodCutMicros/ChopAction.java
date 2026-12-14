@@ -3,8 +3,6 @@ package game.engine.actions.colonistActions.workAction.woodCutting.woodCutMicros
 import game.engine.actions.colonistActions.genericMicroActions.MicroAction;
 import game.engine.colonist.ActionManager;
 import game.engine.event.events.EnviroDamageEvent;
-import game.engine.event.GameEvent;
-import game.engine.event.GameEventType;
 import game.engine.event.timeline.Category;
 import game.engine.event.timeline.Importance;
 import game.engine.inventory.Delivery;
@@ -56,7 +54,7 @@ public class ChopAction extends MicroAction {
         if (!colonistam.status().getshouldWork()) return true; // shift over: take what's in hand back
 
         EnviroDamageEvent hit = new EnviroDamageEvent(tree.coords(), tree.id(), Math.max(1, colonist.getProductivity()));
-        colonistam.getEventBus().fire(new GameEvent<>(GameEventType.ENVIRO_DAMAGE, hit));
+        colonistam.getEventBus().environment().fire(hit);
         colonist.modEnergy(-1);
 
         for (ItemStack s : hit.result().yield) wood.addItems(s.getItem(), s.getQuantity());

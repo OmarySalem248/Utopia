@@ -23,9 +23,10 @@ import game.engine.colonist.topics.experience.HomeExperience;
 import game.engine.colonist.topics.experience.MoneyExperience;
 import game.engine.colonist.topics.experience.WorkExperience;
 import game.engine.colonist.topics.experience.WorldExperience;
-import game.engine.event.GameEvent;
+import game.engine.colonist.desires.NoticerRegistry;
+import game.engine.event.EventBus;
 import game.engine.event.GameEventBus;
-import game.engine.event.GameEventType;
+import game.engine.event.QueuedEventBus;
 import game.engine.event.timeline.Category;
 import game.engine.event.timeline.Importance;
 import game.engine.event.timeline.TimelineEntry;
@@ -36,7 +37,7 @@ import game.engine.time.GameTime;
 import java.util.List;
 
 /**
- * A Utopian's decision-making, once a tick: perceive (observe, absorb experiences into the {@link Mind}), tick the
+ * A Utopian's decision-making, once a tick: perceive (observe, drain their own bus of experiences), tick the
  * body (hunger, social battery, effects), decide (the drives in {@code engine.colonist.drives}, in order, while
  * awake), then act (the action queue). See docs/COLONIST_ACTIONS.md.
  */
@@ -67,6 +68,11 @@ public class ActionManager {
             leisure,                           // off duty: a desire, or a park or cafe
             new SocialDrive());                // someone nearby: talk
 
+    /**
+     * This Utopian's own bus: experiences fired from any thread, delivered at the start of their next tick on
+     * their own thread to whatever subscribed (the {@link Mind}'s topics and desires, the noticers).
+     */
+    private final QueuedEventBus<Experience> events = new QueuedEventBus<>();
     private boolean wasAtHome = false;
     private GameTime mentaltime = null;
     private final int handfull;
@@ -82,13 +88,20 @@ public class ActionManager {
         memoryMap.setOnBuildingRemembered(snap -> experience(new WorldExperience.Saw(snap)));
         colonist.getWallet().setOnChange(() -> experience(new MoneyExperience.WalletChanged()));
         colonist.setOnWorkHour(paid -> experience(new WorkExperience.WorkedHour(paid)));
+
+        // Who listens on their bus: the mind (topics and opinions, desire wake-ups) and the noticers
+        getMind().subscribe(this, events);
+        NoticerRegistry.subscribeAll(this, events);
     }
 
     /**
      * Something happened to this Utopian that can give them a topic, change their mind or wake a desire.
-     * Safe from any thread: it goes into their {@link Mind} and is absorbed at the start of their next tick.
+     * Safe from any thread: it goes on their own bus ({@link #events()}) and is handled at the start of their next tick.
      */
-    public void experience(Experience experience) { getMind().perceive(experience); }
+    public void experience(Experience experience) { events.fire(experience); }
+
+    /** This Utopian's own bus of experiences. Fire with {@link #experience}; subscribe once, when they are made. */
+    public EventBus<Experience> events() { return events; }
 
     // -------------------------------------------------------------------------
     // Accessors
@@ -117,7 +130,7 @@ public class ActionManager {
         this.mentaltime = time;
         memory.updateTime(mentaltime);
         noticeArrivals();
-        getMind().absorb(this, time);
+        events.drain();
         work.wakeIfWorkDue(memory);
 
         // Body: needs that change awake or asleep
@@ -161,8 +174,7 @@ public class ActionManager {
     // -------------------------------------------------------------------------
     /** Put an entry on the timeline, through the event bus. */
     public void record(Importance importance, Category category, Colonist who, String text) {
-        eventBus.fire(new GameEvent<>(GameEventType.TIMELINE,
-                new TimelineEntry(mentaltime, importance, category, who, text)));
+        eventBus.timeline().fire(new TimelineEntry(mentaltime, importance, category, who, text));
     }
 
     /** Called by this colonist's action queues when an action finishes. */

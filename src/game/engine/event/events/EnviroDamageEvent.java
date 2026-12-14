@@ -1,5 +1,6 @@
 package game.engine.event.events;
 
+import game.engine.event.domain.EnvironmentEvent;
 import game.engine.environment.GrowingTree;
 import game.engine.inventory.items.ItemStack;
 import game.engine.map.tiles.Coords;
@@ -10,7 +11,7 @@ import java.util.List;
  * A colonist hits the environmental object they remember as {@code targetId} on {@code coords}.
  * The map fills in {@code result}, the same way TileGetNeighboursEvent fills its list.
  */
-public record EnviroDamageEvent(Coords coords, int targetId, int damage, Result result) {
+public record EnviroDamageEvent(Coords coords, int targetId, int damage, Result result) implements EnvironmentEvent {
 
     public EnviroDamageEvent(Coords coords, int targetId, int damage) {
         this(coords, targetId, damage, new Result());

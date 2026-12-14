@@ -43,7 +43,7 @@ public class InternalMarket extends Market {
     /**
      * {@code customer} buys one {@code itemClass}: it must be up for sale and on the shelf, and their
      * wallet must cover the price. Returns the item (now theirs), or null with nothing changed.
-     * The caller fires the SALE for {@link #buyerPrice}.
+     * The caller fires the SaleEvent for {@link #buyerPrice}.
      */
     public synchronized Item buy(Colonist customer, Class<? extends Item> itemClass) {
         SellOrder order = openOrderFor(itemClass);

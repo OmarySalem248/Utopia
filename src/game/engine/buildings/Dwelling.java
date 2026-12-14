@@ -1,5 +1,7 @@
 package game.engine.buildings;
 
+import game.engine.buildings.events.ResidentMovedIn;
+import game.engine.buildings.events.ResidentMovedOut;
 import game.engine.colonist.Colonist;
 
 import game.windows.buildingPanels.BuildingStatPanel;
@@ -8,10 +10,15 @@ import game.windows.buildingPanels.DwellingPanel;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * A home. Residents are changed from the Swing thread (the Colonist window) and the clock thread
+ * (Utopilab spawns) and read by colonist groups, so the resident list is synchronized.
+ * {@link #addResident} and {@link #removeResident} keep the colonist's own {@code getDwelling()} in step.
+ */
 public abstract class Dwelling extends Building{
-    private int resLimit;
+    private final int resLimit;
 
-    private ArrayList<Colonist> residents;
+    private final ArrayList<Colonist> residents;
 
 
     public Dwelling(String name, int woodCost, int stoneCost, int resLimit, int storage) {
@@ -21,16 +28,20 @@ public abstract class Dwelling extends Building{
     }
 
     /** Whether one more resident fits. */
-    public boolean hasRoom() {
+    public synchronized boolean hasRoom() {
         return residents.size() < resLimit;
     }
 
-    public int getResidentCount() {
+    public synchronized int getResidentCount() {
         return residents.size();
     }
 
+    public int getResLimit() {
+        return resLimit;
+    }
+
     /** A copy of the residents, safe to read from the Swing thread. */
-    public List<Colonist> getResidents() {
+    public synchronized List<Colonist> getResidents() {
         return new ArrayList<>(residents);
     }
 
@@ -39,11 +50,31 @@ public abstract class Dwelling extends Building{
         return new DwellingPanel(this);
     }
 
-    public void addResident(Colonist resident){
-        if((residents.size()+1)<=resLimit){
-            resident.setDwelling(this);
+    /**
+     * Moves {@code resident} in, moving them out of any other home first.
+     * False (nothing changes) if this home is full.
+     */
+    public boolean addResident(Colonist resident){
+        synchronized (this) {
+            if (residents.contains(resident)) return true;
+            if (residents.size() >= resLimit) return false;
             residents.add(resident);
         }
+        Dwelling old = resident.getDwelling();
+        if (old != null && old != this) old.removeResident(resident);
+        resident.setDwelling(this);
+        events().fire(new ResidentMovedIn(resident));
+        return true;
+    }
 
+    /** Moves {@code resident} out, leaving them homeless. Does nothing if they don't live here. */
+    public void removeResident(Colonist resident) {
+        boolean removed;
+        synchronized (this) {
+            removed = residents.remove(resident);
+        }
+        if (!removed) return;
+        if (resident.getDwelling() == this) resident.setDwelling(null);
+        events().fire(new ResidentMovedOut(resident));
     }
 }
