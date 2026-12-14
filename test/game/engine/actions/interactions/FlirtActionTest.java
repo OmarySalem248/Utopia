@@ -86,6 +86,28 @@ class FlirtActionTest {
     }
 
     @Test
+    void anEarlyRomanceGetsABiggerBoost() {
+        assertEquals(20, FlirtAction.successBoost(0, 0));
+        assertEquals(20, FlirtAction.successBoost(25, 14));
+        assertEquals(5, FlirtAction.successBoost(25, 15), "adds up to 40: no longer early");
+        assertEquals(20, FlirtAction.successBoost(-10, 30));
+    }
+
+    @Test
+    void onlyAnAdultererGetsPastBeingTaken() {
+        Random always = new Random() { @Override public double nextDouble() { return 0.99; } };
+        Colonist ann = utopian("Ann", 'F', 30), bob = utopian("Bob", 'M', 30);
+        Colonist cheat = new Colonist(null, "Cheat", ProfessionRegistry.get("Unemployed"), 30, 1000, 1, 'M',
+                new Personality(Map.of()).withQuirks(Quirk.ADULTERER));
+        ann.setTaken(true);
+        cheat.setTaken(true);
+        assertFalse(FlirtAction.wantsToFlirt(ann, bob, always));
+        assertTrue(FlirtAction.wantsToFlirt(cheat, ann, always), "taken, but an Adulterer");
+        assertFalse(FlirtAction.receptive(ann, cheat), "Ann is taken and faithful");
+        assertTrue(FlirtAction.receptive(cheat, ann), "the Adulterer welcomes it");
+    }
+
+    @Test
     void takenOrAlreadyInLoveMeansNoFlirting() {
         Colonist ann = utopian("Ann", 'F', 30), bob = utopian("Bob", 'M', 30);
         Random always = new Random() { @Override public double nextDouble() { return 0.99; } };

@@ -37,6 +37,12 @@ public class FlirtAction extends InteractAction {
     /** Romantic value at which they stop flirting (dates take over, once ported). */
     private static final int ROMANTIC_CEILING = 50;
 
+    /** A successful flirt early in a romance (both romantic values adding up to less than this)... */
+    static final int EARLY_ROMANCE = 40;
+    /** ...raises both by this much; later ones by {@link #LATER_BOOST}. TODO author: placeholders */
+    static final int EARLY_BOOST = 20;
+    static final int LATER_BOOST = 5;
+
     /** A rejected flirt costs the flirter this much romantic feeling... TODO author: placeholder */
     static final int REJECTION_LOSS = 5;
     /** ...and at or below this they give up on the other. TODO author: placeholder */
@@ -56,13 +62,14 @@ public class FlirtAction extends InteractAction {
 
     /**
      * Whether colonist 1 feels like flirting with colonist 2, from what is in colonist 1's own mind: both of age,
-     * colonist 2 is someone they are attracted to and not family, colonist 1 isn't taken, their own romantic feeling
+     * colonist 2 is someone they are attracted to and not family, colonist 1 isn't taken (unless an
+     * {@link Quirk#ADULTERER}), their own romantic feeling
      * is between {@link #GIVE_UP} and {@link #ROMANTIC_CEILING}, and a roll that their romantic feeling, or being
      * Seductive, makes likelier. Whether colonist 2 wants it is only found out by trying ({@link #receptive}).
      */
     public static boolean wantsToFlirt(Colonist c1, Colonist c2, RandomGenerator rng) {
         if (c1.getAge() < ADULT_AGE || c2.getAge() < ADULT_AGE) return false;
-        if (c1.getTaken() || !c1.isAttractedTo(c2) || c1.isRelated(c2)) return false;
+        if (!free(c1) || !c1.isAttractedTo(c2) || c1.isRelated(c2)) return false;
         Relationship r1 = c1.getRelationships().get(c2);
         int rom1 = r1 == null ? 0 : r1.getValue(ROMANTIC);
         if (rom1 >= ROMANTIC_CEILING || rom1 <= GIVE_UP) return false;
@@ -71,14 +78,24 @@ public class FlirtAction extends InteractAction {
     }
 
     /**
-     * Whether {@code target} is open to a flirt from {@code flirter}: attracted to them, not family, not taken, and
-     * close enough in age.
+     * Whether {@code target} is open to a flirt from {@code flirter}: attracted to them, not family, not taken (unless
+     * an {@link Quirk#ADULTERER}), and close enough in age.
      */
     public static boolean receptive(Colonist target, Colonist flirter) {
-        if (!target.isAttractedTo(flirter) || target.isRelated(flirter) || target.getTaken()) return false;
+        if (!target.isAttractedTo(flirter) || target.isRelated(flirter) || !free(target)) return false;
         int ageDiff = Math.abs(target.getAge() - flirter.getAge());
         return ageDiff <= 3 || (target.getAge() > 35 && flirter.getAge() > 35)
                 || (target.getAge() > 25 && flirter.getAge() > 25 && ageDiff <= 7);
+    }
+
+    /** How much a successful flirt raises both romantic values: a lot early in a romance, less once it's going. */
+    static int successBoost(int rom1, int rom2) {
+        return rom1 + rom2 < EARLY_ROMANCE ? EARLY_BOOST : LATER_BOOST;
+    }
+
+    /** Not taken, or an {@link Quirk#ADULTERER}: the only thing that overrides being taken. */
+    private static boolean free(Colonist c) {
+        return !c.getTaken() || c.getPersonality().has(Quirk.ADULTERER);
     }
 
     @Override
@@ -150,14 +167,12 @@ public class FlirtAction extends InteractAction {
             c2.setStatus(c1.getName() + " is such a creep");
         } else if (roll > 90) {
             outcome = Outcome.SUCCESS;
-            if (rel1.getValue(ROMANTIC) <= 10 && rel2.getValue(ROMANTIC) <= 10) {
-                rel1.adjustValue(ROMANTIC, 10);
-                rel2.adjustValue(ROMANTIC, 10);
+            int boost = successBoost(rel1.getValue(ROMANTIC), rel2.getValue(ROMANTIC));
+            rel1.adjustValue(ROMANTIC, boost);
+            rel2.adjustValue(ROMANTIC, boost);
+            if (boost == EARLY_BOOST) {
                 rel1.adjustValue(PLATONIC, 1);
                 rel2.adjustValue(PLATONIC, 1);
-            } else {
-                rel1.adjustValue(ROMANTIC, 5);
-                rel2.adjustValue(ROMANTIC, 5);
             }
             c1.setStatus(c2.getName() + " seemed really into me!!!");
             c2.setStatus(c1.getName() + " is such a flirt ;)");

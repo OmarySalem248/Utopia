@@ -10,7 +10,8 @@ public enum Quirk {
     GOSSIPER("Gossiper", "Gossips more often, and about people they feel less strongly about."),
     EGOMANIAC("Egomaniac", "No effect yet."),
     WORKAHOLIC("Workaholic", "No effect yet."),
-    NERD("Nerd", "No effect yet.");
+    NERD("Nerd", "No effect yet."),
+    ADULTERER("Adulterer", "Flirts while taken, and welcomes flirts while taken: the only way past being taken.");
 
     private final String label;
     private final String description;

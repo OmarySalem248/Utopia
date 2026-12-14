@@ -23,7 +23,7 @@ A choice is a function of the `Situation` that returns the interaction, or null 
 
 Seven traits, each −100..100: FRIENDLINESS, HUMOUR, INFLUENCE, ROMANCE, SENSITIVITY (how easily they take offence), EXTROVERSION (social battery) and PATIENCE.
 
-**Quirks** (`personality.Quirk`) are yes-or-no traits held in `Personality` (`has(Quirk)`, `getQuirks()`).
+**Quirks** (`personality.Quirk`, seven so far) are yes-or-no traits held in `Personality` (`has(Quirk)`, `getQuirks()`).
 - A Utopian designed in the Utopilab picks exactly 3 (`UtopianDesign.QUIRKS`), free of charge. The panel refuses a fourth tick and won't Create until three are ticked.
 - Random colonists get 3 at random. The starting presets get fitting ones in `PersonalityFactory`.
 
@@ -35,6 +35,7 @@ Seven traits, each −100..100: FRIENDLINESS, HUMOUR, INFLUENCE, ROMANCE, SENSIT
 | Egomaniac | None yet. |
 | Workaholic | None yet. |
 | Nerd | None yet. |
+| Adulterer | Flirts while taken, and is open to flirts while taken. Nothing else gets past being taken. |
 
 ## Jokes (`JokeAction`)
 
