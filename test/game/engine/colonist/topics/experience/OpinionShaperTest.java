@@ -1,4 +1,4 @@
-package game.engine.colonist.topics;
+package game.engine.colonist.topics.experience;
 
 import game.engine.Game;
 import game.engine.actions.interactions.ArgueAction;
@@ -8,6 +8,12 @@ import game.engine.colonist.ColonistAvatar;
 import game.engine.colonist.ColonistTaste;
 import game.engine.colonist.career.profession.ProfessionRegistry;
 import game.engine.colonist.personality.Personality;
+import game.engine.colonist.topics.Subject;
+import game.engine.colonist.topics.Topic;
+import game.engine.colonist.topics.TopicCategory;
+import game.engine.colonist.topics.TopicDefaults;
+import game.engine.colonist.topics.TopicExchange;
+import game.engine.colonist.topics.TopicMemory;
 import game.engine.colonist.personality.PersonalityTraits;
 import game.engine.inventory.items.consumable.food.Flavour;
 import game.engine.inventory.items.consumable.food.Muffin;
@@ -51,13 +57,13 @@ class OpinionShaperTest {
         TopicMemory mine = new TopicMemory(1), theirs = new TopicMemory(2);
         Subject muffin = Subject.of(new Muffin());
         for (int meal = 0; meal < 3; meal++) {
-            OpinionShaper.react(new Experience.Ate(new Muffin()), mine, lover, null, meal);
-            OpinionShaper.react(new Experience.Ate(new Muffin()), theirs, hater, null, meal);
+            OpinionShaper.react(new FoodExperience.Ate(new Muffin()), mine, lover, null, meal);
+            OpinionShaper.react(new FoodExperience.Ate(new Muffin()), theirs, hater, null, meal);
         }
         // Food starts at 0 for everyone; muffins are all sweetness, so 100/10 a meal either way
         assertEquals(30, opinion(mine, muffin));
         assertEquals(-30, opinion(theirs, muffin));
-        assertEquals(0, OpinionShaper.react(new Experience.Ate(new Muffin()), new TopicMemory(3),
+        assertEquals(0, OpinionShaper.react(new FoodExperience.Ate(new Muffin()), new TopicMemory(3),
                 ColonistTaste.neutral(), null, 0).getOpinion());
     }
 
@@ -73,7 +79,7 @@ class OpinionShaperTest {
         TopicMemory topics = new TopicMemory(); // no leaning: starts at the park's base
         Subject s = Subject.of(park());
         int base = TopicDefaults.baseOpinion(s);
-        OpinionShaper.react(new Experience.Visited(park(), 4), topics, ColonistTaste.neutral(), introvert, 0);
+        OpinionShaper.react(new VenueExperience.Visited(park(), 4), topics, ColonistTaste.neutral(), introvert, 0);
         assertEquals(base - OpinionShaper.VISIT_SWING, opinion(topics, s));
     }
 
@@ -82,15 +88,15 @@ class OpinionShaperTest {
         TopicMemory topics = new TopicMemory();
         Subject cafe = Subject.of(park());
         int base = TopicDefaults.baseOpinion(cafe);
-        OpinionShaper.react(new Experience.OrderOutcome(park(), false), topics, ColonistTaste.neutral(), null, 0);
+        OpinionShaper.react(new VenueExperience.OrderOutcome(park(), false), topics, ColonistTaste.neutral(), null, 0);
         assertEquals(base + OpinionShaper.UNSERVED, opinion(topics, cafe));
-        OpinionShaper.react(new Experience.OrderOutcome(park(), true), topics, ColonistTaste.neutral(), null, 1);
+        OpinionShaper.react(new VenueExperience.OrderOutcome(park(), true), topics, ColonistTaste.neutral(), null, 1);
         assertEquals(base + OpinionShaper.UNSERVED + OpinionShaper.SERVED, opinion(topics, cafe));
 
         Subject work = Subject.of(TopicCategory.WORK);
         int workBase = TopicDefaults.baseOpinion(work);
-        OpinionShaper.react(new Experience.WorkedHour(false), topics, ColonistTaste.neutral(), null, 2);
-        OpinionShaper.react(new Experience.WorkedHour(false), topics, ColonistTaste.neutral(), null, 3);
+        OpinionShaper.react(new WorkExperience.WorkedHour(false), topics, ColonistTaste.neutral(), null, 2);
+        OpinionShaper.react(new WorkExperience.WorkedHour(false), topics, ColonistTaste.neutral(), null, 3);
         assertEquals(workBase + 2 * OpinionShaper.UNPAID_HOUR, opinion(topics, work));
     }
 

@@ -14,7 +14,7 @@ import game.engine.inventory.items.consumable.Consumable;
 import game.engine.map.tiles.Tile;
 import game.engine.map.tiles.BuildingSnapshot;
 import game.engine.colonist.mind.Ref;
-import game.engine.colonist.topics.Experience;
+import game.engine.colonist.topics.experience.VenueExperience;
 
 /**
  * Ordering food at the restaurant the customer is standing in:
@@ -137,7 +137,7 @@ public class OrderFoodAction extends MacroAction {
         if (complete && order != null && !served) order.cancel();
         if (complete && !getComplete()) {
             BuildingSnapshot venue = colonistam.getMemoryMap().getBuildingSnap(Ref.building(restaurant.getId()));
-            if (venue != null) colonistam.experience(new Experience.OrderOutcome(venue, served));
+            if (venue != null) colonistam.experience(new VenueExperience.OrderOutcome(venue, served));
         }
         super.setComplete(complete);
     }

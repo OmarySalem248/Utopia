@@ -5,7 +5,7 @@ import game.engine.colonist.ActionManager;
 import game.engine.event.timeline.Category;
 import game.engine.inventory.items.Item;
 import game.engine.inventory.items.consumable.Consumable;
-import game.engine.colonist.topics.Experience;
+import game.engine.colonist.topics.experience.FoodExperience;
 
 public class ConsumeAction  extends MicroAction {
 
@@ -31,7 +31,7 @@ public class ConsumeAction  extends MicroAction {
         consumable.consume(colonist);
         if (timetocon != 0) return false;
         // Eating something is doing something: a topic on that food, and an opinion from their taste
-        colonistam.experience(new Experience.Ate((Item) consumable));
+        colonistam.experience(new FoodExperience.Ate((Item) consumable));
         return true;
     }
 }

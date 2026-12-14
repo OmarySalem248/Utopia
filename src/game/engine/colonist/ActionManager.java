@@ -45,14 +45,16 @@ import game.engine.colonist.desires.DesireSet;
 import game.engine.colonist.desires.NoticeTrigger;
 import game.engine.colonist.desires.Noticer;
 import game.engine.colonist.desires.NoticerRegistry;
-import game.engine.colonist.topics.Experience;
-import game.engine.colonist.topics.OpinionShaper;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import game.engine.colonist.topics.experience.Experience;
+import game.engine.colonist.topics.experience.OpinionShaper;
+import game.engine.colonist.topics.experience.WorkExperience;
+import game.engine.colonist.topics.experience.WorldExperience;
 
 public class ActionManager {
 
@@ -114,14 +116,14 @@ public class ActionManager {
         this.handfull = (100 - colonist.getAge())*2;
         memoryMap.setOnBuildingRemembered(snap -> {
             // Seeing a building for the first time (or a new one where another stood) gives a topic
-            experience(new Experience.Saw(snap));
+            experience(new WorldExperience.Saw(snap));
             synchronized (pendingTriggers) {
                 newlyRemembered.add(snap.type());
                 pendingTriggers.add(NoticeTrigger.BUILDING_REMEMBERED);
             }
         });
         colonist.getWallet().setOnChange(() -> notice(NoticeTrigger.WALLET_CHANGED));
-        colonist.setOnWorkHour(paid -> experience(new Experience.WorkedHour(paid)));
+        colonist.setOnWorkHour(paid -> experience(new WorkExperience.WorkedHour(paid)));
     }
 
     /**
@@ -370,7 +372,7 @@ public class ActionManager {
                 && !queue.isQueued(WorkAction.class) && !workDone) {
 
             queueWorkAction();
-            experience(new Experience.StartedWork());
+            experience(new WorkExperience.StartedWork());
 
         }
 

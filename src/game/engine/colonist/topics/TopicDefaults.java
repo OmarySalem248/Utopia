@@ -8,7 +8,7 @@ import game.engine.inventory.items.ItemType;
  * Privacy, pleasantness and starting opinion of a new topic, by its subject.
  * Pleasantness is a property of the topic itself, the same for every Utopian.
  * The starting opinion is the subject's base plus the owner's personal leaning (see {@link #leaning});
- * experiences then move it (see {@link OpinionShaper}). Food and features start at 0: food opinions are
+ * experiences then move it (see {@link game.engine.colonist.topics.experience.OpinionShaper}). Food and features start at 0: food opinions are
  * built meal by meal from taste, and flirting doesn't use opinions.
  */
 public final class TopicDefaults {

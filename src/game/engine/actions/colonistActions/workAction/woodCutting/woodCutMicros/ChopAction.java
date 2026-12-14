@@ -11,7 +11,7 @@ import game.engine.inventory.Delivery;
 import game.engine.inventory.items.ItemStack;
 import game.engine.map.tiles.EnviroSnapshot;
 import game.engine.map.tiles.Tile;
-import game.engine.colonist.topics.Experience;
+import game.engine.colonist.topics.experience.WorldExperience;
 
 /**
  * Chop the remembered tree, one chop per tick. Every chop that lands puts its wood into
@@ -63,7 +63,7 @@ public class ChopAction extends MicroAction {
         if (hit.result().felled) {
             felled = true;
             // Felling a tree is doing something: a topic on that specific tree
-            colonistam.experience(new Experience.Felled(tree));
+            colonistam.experience(new WorldExperience.Felled(tree));
             return true;
         }
         return hit.result().gone || wood.count() > loadSize;

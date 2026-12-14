@@ -7,7 +7,7 @@ Utopia: a text-based colony simulation in Java (Swing UI). All code is under `sr
 The code needs **JDK 25 or newer**: it uses statements before `super(...)` in constructors (flexible constructor bodies). The IntelliJ project is set to JDK 26. The build is Maven (`pom.xml`): sources are in `src`, tests in `test`.
 
 ```bash
-mvn verify                  # compile, run tests (including a 7-day headless soak test), build target/utopia.jar
+mvn verify                  # compile, run tests (including a 7-day headless soak test on the default map plus a Park and staffed Cafe, `test/game/HeadlessWorld`), build target/utopia.jar
 java -jar target/utopia.jar
 ```
 
@@ -36,7 +36,7 @@ Read the relevant one before changing a system:
 - Prefer small targeted changes over large rewrites.
 - Colonists act through their `ActionManager`, the event bus and their own `MemoryMap`, never through `Colony` or the real `GameMap`.
 - Key anything a colonist knows about by its `Ref` (`engine.colonist.mind`), not by name; see "The mind and its shared key" in `ARCHITECTURE.md`.
-- Anything a Utopian does that gives a topic or changes an opinion goes through `ActionManager.experience(Experience)` (shaped in `OpinionShaper`), not straight into `TopicMemory`; see `docs/TOPICS_SYSTEM.md`.
+- Anything a Utopian does that gives a topic or changes an opinion goes through `ActionManager.experience(...)` with a record from `engine.colonist.topics.experience` (one sealed interface per kind, shaped in `OpinionShaper`), not straight into `TopicMemory`; see `docs/TOPICS_SYSTEM.md`.
 - Colonists tick in parallel groups (`ConflictGraph`), so objects shared between groups need `synchronized`.
 - UI updates off the Swing thread go through `SwingUtilities.invokeLater`.
 - No debug `System.out` output.

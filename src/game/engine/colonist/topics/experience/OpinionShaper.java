@@ -1,13 +1,17 @@
-package game.engine.colonist.topics;
+package game.engine.colonist.topics.experience;
 
 import game.engine.colonist.ColonistTaste;
+import game.engine.colonist.topics.Subject;
+import game.engine.colonist.topics.Topic;
+import game.engine.colonist.topics.TopicCategory;
+import game.engine.colonist.topics.TopicMemory;
 import game.engine.colonist.personality.Personality;
 import game.engine.colonist.personality.PersonalityTraits;
 import game.engine.inventory.items.consumable.food.Flavoured;
 
 /**
  * The one place an {@link Experience} turns into a topic and an opinion change. It creates or reignites the
- * topic the experience is about, then moves the opinion by an amount that depends on the Utopian (their taste,
+ * topic the experience is about (one branch per kind of experience), then moves the opinion by an amount that depends on the Utopian (their taste,
  * their personality) and the circumstances. Every number here is a placeholder.
  */
 public final class OpinionShaper {
@@ -32,22 +36,48 @@ public final class OpinionShaper {
     public static Topic react(Experience experience, TopicMemory topics, ColonistTaste taste,
                               Personality personality, long tick) {
         return switch (experience) {
-            case Experience.Ate(var food) -> {
-                Subject s = Subject.of(food);
+            case FoodExperience food -> food(food, topics, taste, tick);
+            case VenueExperience venue -> venue(venue, topics, personality, tick);
+            case WorkExperience work -> work(work, topics, tick);
+            case WorldExperience world -> world(world, topics, tick);
+        };
+    }
+
+    /** Meals: by taste. */
+    private static Topic food(FoodExperience experience, TopicMemory topics, ColonistTaste taste, long tick) {
+        return switch (experience) {
+            case FoodExperience.Ate(var food) -> {
                 int delta = food instanceof Flavoured f ? taste.reaction(f.flavour()) / TASTE_DIVISOR : 0;
-                yield shape(topics, s, Topic.Source.DID, delta, tick);
+                yield shape(topics, Subject.of(food), Topic.Source.DID, delta, tick);
             }
-            case Experience.Visited(var venue, double crowd) ->
-                    shape(topics, Subject.of(venue), Topic.Source.DID, visitReaction(crowd, extroversion(personality)), tick);
-            case Experience.Arrived(var venue) -> shape(topics, Subject.of(venue), Topic.Source.DID, 0, tick);
-            case Experience.OrderOutcome(var venue, boolean served) ->
-                    shape(topics, Subject.of(venue), Topic.Source.DID, served ? SERVED : UNSERVED, tick);
-            case Experience.WorkedHour(boolean paid) ->
-                    shape(topics, Subject.of(TopicCategory.WORK), Topic.Source.DID, paid ? PAID_HOUR : UNPAID_HOUR, tick);
-            case Experience.StartedWork() -> shape(topics, Subject.of(TopicCategory.WORK), Topic.Source.DID, 0, tick);
-            case Experience.Bought(var item) -> shape(topics, Subject.of(item), Topic.Source.DID, 0, tick);
-            case Experience.Felled(var tree) -> shape(topics, Subject.of(tree), Topic.Source.DID, 0, tick);
-            case Experience.Saw(var building) -> shape(topics, Subject.of(building), Topic.Source.SAW, 0, tick);
+        };
+    }
+
+    /** Parks and cafes: the crowd against their extroversion, and whether they were served. */
+    private static Topic venue(VenueExperience experience, TopicMemory topics, Personality personality, long tick) {
+        int delta = switch (experience) {
+            case VenueExperience.Arrived a -> 0;
+            case VenueExperience.Visited(var v, double crowd) -> visitReaction(crowd, extroversion(personality));
+            case VenueExperience.OrderOutcome(var v, boolean served) -> served ? SERVED : UNSERVED;
+        };
+        return shape(topics, Subject.of(experience.venue()), Topic.Source.DID, delta, tick);
+    }
+
+    /** The job: pay. */
+    private static Topic work(WorkExperience experience, TopicMemory topics, long tick) {
+        int delta = switch (experience) {
+            case WorkExperience.StartedWork s -> 0;
+            case WorkExperience.WorkedHour(boolean paid) -> paid ? PAID_HOUR : UNPAID_HOUR;
+        };
+        return shape(topics, Subject.of(TopicCategory.WORK), Topic.Source.DID, delta, tick);
+    }
+
+    /** Things in the world: a topic, no opinion change yet. */
+    private static Topic world(WorldExperience experience, TopicMemory topics, long tick) {
+        return switch (experience) {
+            case WorldExperience.Saw(var building) -> shape(topics, Subject.of(building), Topic.Source.SAW, 0, tick);
+            case WorldExperience.Bought(var item) -> shape(topics, Subject.of(item), Topic.Source.DID, 0, tick);
+            case WorldExperience.Felled(var tree) -> shape(topics, Subject.of(tree), Topic.Source.DID, 0, tick);
         };
     }
 

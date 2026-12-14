@@ -101,23 +101,23 @@ Package `game.engine.colonist.topics`.
 | `TopicMemory` | Topics in a `HashMap` by `Ref`, plus an active map of topics with potency above 0, pruned by a queue of expiry ticks. Choosing a topic only looks at the active ones, never at everything the Utopian ever had an opinion on. Enforces the 2000 limit. |
 | `TopicDefaults` | Privacy, pleasantness and starting opinion of a new topic by subject, with the owner's personal leaning. |
 | `TopicExchange` | `choose` (what the speaker brings up), `discuss` (what it does, arguments included) and `mostDisagreed`. |
-| `Experience` | What happened to a Utopian that can give a topic or change an opinion: `Ate`, `Visited`, `Arrived`, `OrderOutcome`, `WorkedHour`, `StartedWork`, `Bought`, `Felled`, `Saw`. |
-| `OpinionShaper` | `react(experience, ...)`: the one place an experience becomes a topic and an opinion change. |
+| `experience.Experience` | Sealed root of what can happen to a Utopian that gives a topic or changes an opinion. Each kind has its own sealed interface in the `experience` package, holding its records: `FoodExperience` (`Ate`), `VenueExperience` (`Arrived`, `Visited`, `OrderOutcome`), `WorkExperience` (`StartedWork`, `WorkedHour`) and `WorldExperience` (`Saw`, `Bought`, `Felled`). |
+| `experience.OpinionShaper` | `react(experience, ...)`: the one place an experience becomes a topic and an opinion change, with one branch per kind. A new kind is a new interface, a `permits` entry on `Experience` and a branch here; the compiler points out any switch that misses it. |
 
 - **Where they live.** Generic topics are on `Colonist.getTopics()`, also reached as `ColonistMemory.getTopics()`: interactions only hold the two `Colonist`s. Relationship topics and the set of discussed subjects are on `Relationship`.
 - **One function for experiences.** Every way a Utopian gets a topic or changes their mind from what they do goes through `ActionManager.experience(Experience)`. It queues the record (safe from any thread, e.g. Payroll's) and the queue is applied at the start of the Utopian's next tick by `OpinionShaper.react`, which creates or reignites the topic with the right source and moves the opinion:
 
     | Experience | Raised by | Topic | Opinion change |
     |---|---|---|---|
-    | `Ate(food)` | `ConsumeAction` | the food (doing) | taste reaction / 10 |
-    | `Arrived(venue)` | `RecreationAction`, on arrival | the venue (doing) | none |
-    | `Visited(venue, averageCrowd)` | `RecreationAction`, on leaving | the venue (doing) | ±5 from extroversion and the crowd |
-    | `OrderOutcome(venue, served)` | `OrderFoodAction`, when it ends | the cafe (doing) | served +2, not served −5 |
-    | `WorkedHour(paid)` | Payroll, through `Colonist.setOnWorkHour` | Work (doing) | paid +1, unpaid −2 |
-    | `StartedWork` | `ActionManager` | Work (doing) | none |
-    | `Bought(item)` | `ShopAction` | the item (doing) | none |
-    | `Felled(tree)` | `ChopAction` | that tree (doing) | none |
-    | `Saw(building)` | the remembered-building listener | the building (seeing) | none |
+    | `FoodExperience.Ate(food)` | `ConsumeAction` | the food (doing) | taste reaction / 10 |
+    | `VenueExperience.Arrived(venue)` | `RecreationAction`, on arrival | the venue (doing) | none |
+    | `VenueExperience.Visited(venue, averageCrowd)` | `RecreationAction`, on leaving | the venue (doing) | ±5 from extroversion and the crowd |
+    | `VenueExperience.OrderOutcome(venue, served)` | `OrderFoodAction`, when it ends | the cafe (doing) | served +2, not served −5 |
+    | `WorkExperience.StartedWork` | `ActionManager` | Work (doing) | none |
+    | `WorkExperience.WorkedHour(paid)` | Payroll, through `Colonist.setOnWorkHour` | Work (doing) | paid +1, unpaid −2 |
+    | `WorldExperience.Saw(building)` | the remembered-building listener | the building (seeing) | none |
+    | `WorldExperience.Bought(item)` | `ShopAction` | the item (doing) | none |
+    | `WorldExperience.Felled(tree)` | `ChopAction` | that tree (doing) | none |
 
   Hearing: being told about a topic in a conversation. Seeing a building again does not reignite its topic (that would fire every tick it stays in view).
 - **Starting opinions.** A new topic's opinion is the subject's base (`TopicDefaults.baseOpinion`) plus the owner's **leaning**: a stable pseudo-random −25..25 from their id and the subject's `Ref` (`Ref.stableHash`), so Utopians don't all start alike, and the same Utopian always leans the same way on the same thing. `TopicMemory` knows its owner's id (`new TopicMemory(ownerId)`; −1 for nobody, no leaning). Food and features start at 0.

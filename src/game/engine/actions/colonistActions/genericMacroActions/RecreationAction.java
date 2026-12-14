@@ -9,7 +9,7 @@ import game.engine.map.tiles.BuildingSnapshot;
 import game.engine.colonist.ColonistAvatar;
 import game.engine.map.tiles.Tile;
 import game.engine.buildings.Building;
-import game.engine.colonist.topics.Experience;
+import game.engine.colonist.topics.experience.VenueExperience;
 
 /**
  * Off-duty time at a remembered recreation building (Park, Cafe): walk there, then stay.
@@ -39,7 +39,7 @@ public class RecreationAction extends MacroAction {
         if (!arrived) {
             record(Importance.PERSONAL, "went to " + venue.getName() + " to relax");
             // Going there is doing something: a topic on this specific venue
-            colonistam.experience(new Experience.Arrived(venue));
+            colonistam.experience(new VenueExperience.Arrived(venue));
         }
         arrived = true;
         setName("Relaxing");
@@ -51,7 +51,7 @@ public class RecreationAction extends MacroAction {
     @Override
     public void setComplete(boolean complete) {
         if (complete && !getComplete() && crowdTicks > 0) {
-            colonistam.experience(new Experience.Visited(venue, (double) crowdSum / crowdTicks));
+            colonistam.experience(new VenueExperience.Visited(venue, (double) crowdSum / crowdTicks));
         }
         super.setComplete(complete);
     }

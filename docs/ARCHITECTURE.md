@@ -36,6 +36,7 @@ All code sits under `src/game`, about 11,300 lines of Java in two top-level pack
 | `engine.colonist.memory` | Memory, field of view, searches and to-do reminders | `ColonistMemory`, `FOVCalculator`, `MineMemory`, `ToDo`, `Search*` |
 | `engine.colonist.mind` | The shared key for everything a colonist knows, and one view over it | `Ref`, `Mind` |
 | `engine.colonist.topics` | What colonists remember and talk about (see `TOPICS_SYSTEM.md`) | `Topic`, `TopicMemory`, `Subject`, `TopicExchange` |
+| `engine.colonist.topics.experience` | What happens to a colonist that gives a topic or moves an opinion: one sealed interface per kind, applied by `OpinionShaper` | `Experience`, `FoodExperience`, `VenueExperience`, `WorkExperience`, `WorldExperience`, `OpinionShaper` |
 | `engine.colonist.desires` | Wants beyond survival: indefinite mental notes, what notices them and when they're pursued | `Desire`, `DesireSet`, `BucketedDesireSet`, `Noticer`, `NoticerRegistry`, `DesireArbiter`, `FurnishHomeDesire` |
 | `engine.crafting` | Workshop recipes and work orders | `Recipe`, `RecipeBook`, `CraftOrder` |
 | `engine.colonist.career` | Professions and jobs | `Profession`, `ProfessionRegistry`, `Farmer`, `Engineer`, `Woodcutter`, `Miner`, `TribeLeader`, `Job` |
