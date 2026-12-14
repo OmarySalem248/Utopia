@@ -49,7 +49,7 @@ An indefinite mental note: something a Utopian wants beyond survival, kept in `C
 | `Desire` | `key()` (no duplicates), `describe()`, `urgency(now)` = base + growth per day, capped at 250; `stillWanted(am)` and `currentBlocker(am)` judged from their own memory and wallet; `pursue(am)` returns the action; `failedAt(tick, ticks)` sets a cooldown. |
 | `Blocker` | Why it can't be pursued now: `NeedsBuilding(type)`, `NeedsCredits(n)`, `Cooldown(until)`. Open: new kinds are allowed. |
 | `DesireSet` / `BucketedDesireSet` | Files each desire in one bucket by its blocker: by building type, by price (`TreeMap`), by wake tick, or ready (by urgency). Only the matching bucket is touched when something changes, and choosing is a peek. Removal and staleness are lazy. Unknown blockers fall back to a re-check list. |
-| `Noticer` / `NoticerRegistry` | Creates desires from what a Utopian perceives. Event-driven, never polling: each declares its `NoticeTrigger`s (ARRIVED_HOME, HOME_CONTENTS_CHANGED, BUILDING_REMEMBERED, WALLET_CHANGED). |
+| `Noticer` / `NoticerRegistry` | Creates desires from what a Utopian perceives. Event-driven, never polling: each declares the experience types that trigger it (`triggers()`, records from `engine.colonist.topics.experience`: `HomeExperience.ArrivedHome`, `HomeExperience.ContentsChanged`, `WorldExperience.Saw`, `MoneyExperience.WalletChanged`...). `Mind.absorb` runs each matching noticer once a tick. |
 | `DesireArbiter` | Off duty: the most urgent ready desire is pursued if its urgency ≥ the raw social battery; otherwise recreation. One place to change the rule. |
 | `DesireAction` | An action pursuing a desire: ends like recreation (tired, or work due) once `canStopNow()`. |
 

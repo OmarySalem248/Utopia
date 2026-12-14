@@ -31,7 +31,7 @@ public final class OpinionShaper {
 
     /**
      * Apply {@code experience} to {@code topics}.
-     * @return the topic it touched, or null if it didn't get in (memory full)
+     * @return the topic it touched, or null if none (memory full, or an experience that only wakes desires)
      */
     public static Topic react(Experience experience, TopicMemory topics, ColonistTaste taste,
                               Personality personality, long tick) {
@@ -40,6 +40,8 @@ public final class OpinionShaper {
             case VenueExperience venue -> venue(venue, topics, personality, tick);
             case WorkExperience work -> work(work, topics, tick);
             case WorldExperience world -> world(world, topics, tick);
+            case HomeExperience home -> null;   // desires only, for now
+            case MoneyExperience money -> null; // desires only
         };
     }
 

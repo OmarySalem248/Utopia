@@ -34,7 +34,8 @@ All code sits under `src/game`, about 11,300 lines of Java in two top-level pack
 | `engine.map.tiles` | Tile kinds and snapshots of what a colonist saw | `Tile`, `MemoryTile`, `FogTile`, `BuildingSnapshot`, `EnviroSnapshot`, `Coords` |
 | `engine.colonist` | The colonist, its body on the map and its decision-maker | `Colonist`, `ColonistAvatar`, `ActionManager`, `ColonistStatus`, `Pregnancy`, `ColonistGen` |
 | `engine.colonist.memory` | Memory, field of view, searches and to-do reminders | `ColonistMemory`, `FOVCalculator`, `MineMemory`, `ToDo`, `Search*` |
-| `engine.colonist.mind` | The shared key for everything a colonist knows, and one view over it | `Ref`, `Mind` |
+| `engine.colonist.mind` | The shared key for everything a colonist knows, one view over it, and the colonist's inbox of experiences | `Ref`, `Mind` |
+| `engine.colonist.drives` | What a colonist weighs up each waking tick, in order | `Drive`, `TickContext`, `HungerDrive`, `SleepDrive`, `WorkDrive`, `LeisureDrive`, `SocialDrive` |
 | `engine.colonist.topics` | What colonists remember and talk about (see `TOPICS_SYSTEM.md`) | `Topic`, `TopicMemory`, `Subject`, `TopicExchange` |
 | `engine.colonist.topics.experience` | What happens to a colonist that gives a topic or moves an opinion: one sealed interface per kind, applied by `OpinionShaper` | `Experience`, `FoodExperience`, `VenueExperience`, `WorkExperience`, `WorldExperience`, `OpinionShaper` |
 | `engine.colonist.desires` | Wants beyond survival: indefinite mental notes, what notices them and when they're pursued | `Desire`, `DesireSet`, `BucketedDesireSet`, `Noticer`, `NoticerRegistry`, `DesireArbiter`, `FurnishHomeDesire` |
@@ -74,13 +75,14 @@ Shared state that parallel groups can touch is guarded: the scheduler, memory ma
 
 ### Colonist: data, body and mind
 
-A colonist is split into three objects. `Colonist` holds the data: name, age, energy, hunger, health, profession, assigned building, dwelling, personality, relationships and a 100-slot inventory. `ColonistAvatar` is the body on the map; it knows its current tile and status. `ActionManager` is the mind; it owns the action queue, the memory and the memory map.
+A colonist is split into three objects. `Colonist` holds the data: name, age, energy, hunger, health, profession, assigned building, dwelling, personality, relationships and a 100-slot inventory. `ColonistAvatar` is the body on the map; it knows its current tile and status. `ActionManager` is the decision-maker; it owns the action queue, the memory (and through it the `Mind`) and the drives.
 
 Each tick, `ActionManager.run` does this:
 
-1. Observe the surroundings (field of view into memory, and the 3 × 3 tiles it can touch via `COLONIST_OBSERVE`).
-2. If awake, evaluate priorities in order: sleep at home, leave work early if nothing is left, wrap up at shift end, start work, eat when hunger is over 40, then look for someone to chat with.
-3. Tick the action queue.
+1. Perceive: observe the surroundings (field of view into memory, and the 3 × 3 tiles it can touch via `COLONIST_OBSERVE`), then `Mind.absorb` the experiences raised since last tick (topics and opinions, then desires).
+2. Body: hunger, social battery and effects, asleep or awake.
+3. If awake, ask the drives in order (`engine.colonist.drives`): collapse, hunger, winding down leisure, sleep, work, leisure, social. See `COLONIST_ACTIONS.md`.
+4. Tick the action queue.
 
 ### Actions: macros, micros and the queue
 

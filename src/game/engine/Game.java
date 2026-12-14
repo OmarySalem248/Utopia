@@ -128,7 +128,7 @@ public class Game {
         if (lab.getCoords().isEmpty()) return false;
 
         Colonist c = new ColonistGen(colony).fromDesign(ready.design());
-        addColonist(c, lab.getCoords().getFirst()).setTaste(ready.design().getTaste());
+        addColonist(c, lab.getCoords().getFirst()).getMind().setTaste(ready.design().getTaste());
         colony.initializeRelationships();
         if (home != null) home.addResident(c);
         colony.setStatus("The colony welcomes " + c.getName());

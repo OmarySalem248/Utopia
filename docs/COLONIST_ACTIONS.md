@@ -6,10 +6,10 @@ Every tick, a colonist's `ActionManager` picks what matters and ticks its queue.
 
 1. **`GameClock.tick()`** (1 tick = 1 game minute). Runs due scheduled `Tickable`s (incubators, building completion) on the clock thread, then ticks every avatar. Colonists that could interact are grouped on one thread; groups run in parallel, so shared objects need `synchronized`.
 2. **`ActionManager.run()`** (per colonist). The colonist's brain; it never does work itself.
-   - a. Observe: update memory map and nearby tiles.
-   - b. `evaluatePriorities()`: add actions to the queue (asleep colonists skip this).
-   - c. Status = name of the queue's top action.
-   - d. `queue.tick()`.
+   - a. Perceive: update memory map and nearby tiles, notice arriving home, then `Mind.absorb` everything experienced since last tick (see "Experiences" below).
+   - b. Body (asleep too): social battery, hunger, the hunger effect, the `EffectsManager`.
+   - c. Decide: ask the **drives** (`engine.colonist.drives`) in order; each may queue actions, and one returning true stops the rest (asleep colonists skip this).
+   - d. Status = name of the queue's top action, then `queue.tick()`.
 3. **`ActionQueue`**. Wraps each action in a `QueuedAction` with a priority and two flags. Each tick it promotes pending actions to active, executes every active one, and drops those whose `execute()` returned true. Holds, for example, SleepAction, ChitChatAction, ConsumeAction and the WorkAction.
 4. **Macro action** (FarmAction, EngineerAction, other WorkAction subclasses). "Micros in a trench coat." `execute()` calls `updateQueue()`, then ticks its own queue. It is finished only when it calls `setComplete(true)`. WorkActions are queued non-interruptible so they are never bumped mid-job.
 5. **Micro queue**. Same `ActionQueue` class, so macros nest: FarmAction queues a StoreAction, which queues its own Move/Collect/Deposit. SearchAction is a nested macro with its own micro queue (MoveAction, CollectDeliveryAction, DepositDeliveryAction).
@@ -23,9 +23,11 @@ Every tick, a colonist's `ActionManager` picks what matters and ticks its queue.
 2. **Bumping:** a non-parallel newcomer removes active interruptible actions with lower priority. Nothing re-queues a bumped action, so a bumped macro loses its progress.
 3. **Otherwise everything is promoted.** Several active actions all execute in the same tick; "parallel" only affects blocking and bumping.
 4. **Higher number runs first** among pending actions. `peek()` returns the first active action, which becomes the colonist's status.
-5. **Guards:** `isQueued(Class)` checks active and pending (subclasses count). `getWork()` finds the current WorkAction.
+5. **Guards:** `isQueued(Class)` checks active and pending (subclasses count); `contains(action)` checks for that very action (a bumped one is gone). `getWork()` finds the current WorkAction.
 
 ## Priorities in use
+
+The drives' priorities are constants in `drives.Priority` (FOOD 12, MOVE 10, WORK 5, LEISURE 4, SOCIAL 3, SLEEP max).
 
 | Action | Priority | Parallel | Interruptible |
 |---|---|---|---|
@@ -40,23 +42,39 @@ Every tick, a colonist's `ActionManager` picks what matters and ticks its queue.
 | Move (micro queue) | 10-30 | mixed | yes |
 | Collect / Deposit | 30 | yes | no |
 
-## `evaluatePriorities()`, in order
+## The drives, in order
+
+`ActionManager` builds a `TickContext` once per waking tick (tiredness, "tired", "exhausted", on duty, hunger level, food on them, seeking food) and asks each `Drive` in this list. A drive that returns true ends the evaluation for this tick. State a drive needs between ticks lives in that drive: `WorkDrive` owns `workDone`, `LeisureDrive` the current leisure action, `HungerDrive` the last order tick. To add a drive, implement `Drive` and put it in `ActionManager`'s list at the right place.
+
+| Drive | Does |
+|---|---|
+| `CollapseDrive` | COLLAPSED → sleep on the spot; stop. |
+| `HungerDrive` | Eat, order at a restaurant, or go looking for food. |
+| `LeisureDrive.windDown` | Tired or due at work → put leisure down. |
+| `SleepDrive` | Exhausted → home; at home and not rested → bed; stop. |
+| `WorkDrive` | Early leave, end of shift, quitting, setting off to work. |
+| `LeisureDrive` | Off duty → a desire, or a park or cafe. |
+| `SocialDrive` | Someone nearby → an interaction from `InteractionChooser`. |
+
+In detail:
 
 Tiredness is a `Tiredness` level from `Colonist.getTiredness()`: NIGHT_TIRED (energy under 400 + 2 x age, counts only 22:00-06:00), TIRED (under 200 + 2 x age), EXHAUSTED (under 100 + 2 x age), COLLAPSED (under 100). "Tired" below means NIGHT_TIRED at night or worse.
 
-- **Collapsed / exhausted:** COLLAPSED → ExhaustionSleepAction on the spot (wakes at 150 + 2 x age) and stop evaluating. EXHAUSTED → go home, even mid-shift.
-- **Hunger** (`HungerLevel` from `Colonist.getHungerLevel()`; each level also does the ones below it): PECKISH (over 10) with food in the personal inventory → ConsumeAction. HUNGRY (over 30), off duty, standing in a restaurant → OrderFoodAction (see "Ordering food" below), at most once per 60 ticks. FAMISHED (over 50) with no food on them and no recent failed FOOD search → once the WorkAction `canStopNow()`, end it (calling `setReminder()`, but without setting `workDone`, so they go back to work once fed) and queue FoodSearchAction (nearest remembered restaurant first, then storage via SearchAction; found food goes into the inventory). While a food search is due or running: no sleeping at home, no new work, no recreation.
-0. **Leave recreation:** tired → end RecreationAction and go home; work due → end it. The same for a desire action once its `canStopNow()` (not while carrying a purchase home).
-1. **Sleep:** at home with energy under 1000 (and not already rested enough for work, and not setting out for recreation) → queue SleepAction and stop evaluating. SleepAction wakes the colonist at 900+ energy with work due, or at 1000.
-2. **Early leave:** during the shift, if the WorkAction says `hasNothingLeftToDo()` → `setReminder()`, set `workDone`, go home if tired.
-3. **Shift over:** outside work hours, once `canStopNow()` → `setReminder()` (sets `workDone` if it returns true), complete the work, go home if tired.
-4. **Work:** in work hours, not exhausted, with no WorkAction queued and `!workDone` → build one from `profession.getWorkAction()` by reflection and queue it.
-5. **Desires, then recreation:** off duty, not wrapping up a shift, no recreation or desire action running. Tired → go home. Otherwise the most urgent unblocked desire (`DesireSet.best`) is pursued if `DesireArbiter` prefers it (urgency ≥ social battery; see `CRAFTING_SYSTEM.md`). Else head for the nearest remembered building of a `BuildingType.RECREATION` type (Park, Cafe) (RecreationAction); none remembered → record a failed search (6-hour cooldown) and go home.
-6. **Social:** each tick, an interaction with someone on a nearby tile in the same building (or both outdoors): CoworkerInteract if both are in their shared workplace, otherwise ChitChatAction. Needs both social batteries above 0 (unless spouses or family), and the pair's `Relationship` cooldown for that interaction to have passed. ChitChat and CoworkerInteract are about a topic the initiator picks; see `TOPICS_SYSTEM.md`. A mutually attracted, single pair may flirt instead (`FlirtAction`, also in `TOPICS_SYSTEM.md`), and a Utopian who dislikes the other (platonic −20 or below) may argue instead (`ArgueAction`, same doc).
+- **Collapsed** (`CollapseDrive`): COLLAPSED → ExhaustionSleepAction on the spot (wakes at 150 + 2 x age) and stop evaluating.
+- **Hunger** (`HungerDrive`; `HungerLevel` from `Colonist.getHungerLevel()`; each level also does the ones below it): PECKISH (over 10) with food in the personal inventory → ConsumeAction. HUNGRY (over 30), off duty, standing in a restaurant → OrderFoodAction (see "Ordering food" below), at most once per 60 ticks. FAMISHED (over 50) with no food on them and no recent failed FOOD search → once the WorkAction `canStopNow()`, end it (calling `setReminder()`, but without setting `workDone`, so they go back to work once fed) and put down any leisure that can be, then queue FoodSearchAction (nearest remembered restaurant first, then storage via SearchAction; found food goes into the inventory). While a food search is due or running: no sleeping at home, no new work, no leisure.
+- **Leave leisure** (`LeisureDrive.windDown`): tired → end the leisure action and go home; work due → end it. Leisure is one slot, a RecreationAction or a desire action; a desire action only ends once its `canStopNow()` (not while carrying a purchase home). Leisure bumped off the queue counts as over.
+- **Sleep** (`SleepDrive`): EXHAUSTED → go home, even mid-shift. At home with energy under 1000 (and not already rested enough for work, and not setting out for leisure) → queue SleepAction and stop evaluating. SleepAction wakes the colonist at 900+ energy with work due, or at 1000.
+- **Work** (`WorkDrive`). *Early leave:* during the shift, if the WorkAction says `hasNothingLeftToDo()` → `setReminder()`, set `workDone`, go home if tired. *Shift over:* outside work hours, once `canStopNow()` → `setReminder()` (sets `workDone` if it returns true), complete the work, go home if tired. *Quitting:* gone unpaid too long, once the shift is wrapped up. *Work:* in work hours, not exhausted, with no WorkAction queued and `!workDone` → build one from `profession.getWorkAction()` by reflection and queue it.
+- **Desires, then recreation** (`LeisureDrive`): off duty, not wrapping up a shift, no leisure running. Tired → go home. Otherwise the most urgent unblocked desire (`DesireSet.best`) is pursued if `DesireArbiter` prefers it (urgency ≥ social battery; see `CRAFTING_SYSTEM.md`). Else head for the nearest remembered building of a `BuildingType.RECREATION` type (Park, Cafe) (RecreationAction); none remembered → record a failed search (6-hour cooldown) and go home.
+- **Social** (`SocialDrive`): each tick, an interaction with someone on a nearby tile in the same building (or both outdoors). `InteractionChooser` picks the first of an ordered list that wants to happen: a flirt, an argument, shop talk (CoworkerInteract, both in their shared workplace), else ChitChatAction. Needs both social batteries above 0 (unless spouses or family), and the pair's `Relationship` cooldown for that interaction to have passed. ChitChat and CoworkerInteract are about a topic the initiator picks; see `TOPICS_SYSTEM.md`. A mutually attracted, single pair may flirt instead (`FlirtAction`, also in `TOPICS_SYSTEM.md`), and a Utopian who dislikes the other (platonic −20 or below) may argue instead (`ArgueAction`, same doc).
 
-Before `evaluatePriorities` (every tick, asleep too), `processNotices` handles the notice triggers fired since last tick (arrived home, building remembered, wallet changed...): it re-files desires those could unblock and runs the matching noticers.
+### Experiences
 
-Outside `evaluatePriorities` (every tick, asleep too): +1 hunger every 30 ticks, every 90 while asleep (and +1 per 5 energy spent, in `Colonist.modEnergy`). While asleep `Colonist.modHunger` won't raise hunger past 50, so nobody becomes famished in bed. Then `updateHungerEffect()` and the colonist's `EffectsManager` tick. FAMISHED with a failed FOOD search gives HungerEffect (−1 mood / 60 ticks), over 75 StarvationEffect (also −1 health / 60 ticks), over 90 ExtremeStarvationEffect (−2 health / 30 ticks instead); removed once hunger is 50 or less.
+Everything that happens to a Utopian (eating, a park visit, a paid hour, seeing a building, arriving home, the wallet changing) is an `Experience` record (`engine.colonist.topics.experience`), raised with `ActionManager.experience(...)` from any thread. It goes into the `Mind`'s inbox, and `Mind.absorb` takes the lot in at the start of the next tick, on the Utopian's own thread: topics and opinions first (`OpinionShaper`), then desires (blocked ones a new building or more money may free, then each `Noticer` whose experience types came up, once). See `TOPICS_SYSTEM.md` and `CRAFTING_SYSTEM.md`.
+
+### The body
+
+Before the drives (every tick, asleep too): +1 hunger every 30 ticks, every 90 while asleep (and +1 per 5 energy spent, in `Colonist.modEnergy`). While asleep `Colonist.modHunger` won't raise hunger past 50, so nobody becomes famished in bed. Then `HungerDrive.updateEffect()` and the colonist's `EffectsManager` tick. FAMISHED with a failed FOOD search gives HungerEffect (−1 mood / 60 ticks), over 75 StarvationEffect (also −1 health / 60 ticks), over 90 ExtremeStarvationEffect (−2 health / 30 ticks instead); removed once hunger is 50 or less.
 
 ## Social battery
 

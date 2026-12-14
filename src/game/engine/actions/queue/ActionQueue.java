@@ -76,6 +76,12 @@ public class ActionQueue {
         boolean inPending = pending.stream().anyMatch(q -> actionClass.isAssignableFrom(q.getAction().getClass()));
         return inActive || inPending;
     }
+    /** Whether this very action is running or waiting (a bumped action is neither). */
+    public boolean contains(Object action) {
+        return active.stream().anyMatch(q -> q.getAction() == action)
+                || pending.stream().anyMatch(q -> q.getAction() == action);
+    }
+
     public void clear() {
         active.clear();
         pending.clear();

@@ -1,27 +1,32 @@
 package game.engine.colonist.desires;
 
+import game.engine.colonist.topics.experience.Experience;
+
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Every {@link Noticer}, by trigger. Add a noticer here to give every Utopian a new kind of want. */
+/** Every {@link Noticer}, by the experience types that trigger it. Add a noticer here to give every Utopian a new kind of want. */
 public final class NoticerRegistry {
 
     private static final List<Noticer> ALL = List.of(
             new HomeFurnishingNoticer());
 
-    private static final Map<NoticeTrigger, List<Noticer>> BY_TRIGGER = new EnumMap<>(NoticeTrigger.class);
+    private static final Map<Class<? extends Experience>, List<Noticer>> BY_TRIGGER = new HashMap<>();
 
     static {
-        for (NoticeTrigger t : NoticeTrigger.values()) BY_TRIGGER.put(t, new ArrayList<>());
-        for (Noticer n : ALL) for (NoticeTrigger t : n.triggers()) BY_TRIGGER.get(t).add(n);
+        for (Noticer n : ALL) {
+            for (Class<? extends Experience> t : n.triggers()) BY_TRIGGER.computeIfAbsent(t, k -> new ArrayList<>()).add(n);
+        }
         BY_TRIGGER.replaceAll((t, list) -> Collections.unmodifiableList(list));
     }
 
     private NoticerRegistry() {}
 
-    /** The noticers that react to {@code trigger}. */
-    public static List<Noticer> forTrigger(NoticeTrigger trigger) { return BY_TRIGGER.get(trigger); }
+    /** The noticers that react to experiences of type {@code trigger} (none: empty). */
+    public static List<Noticer> forTrigger(Class<? extends Experience> trigger) {
+        return BY_TRIGGER.getOrDefault(trigger, List.of());
+    }
 }

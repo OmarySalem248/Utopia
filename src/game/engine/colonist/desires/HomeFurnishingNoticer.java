@@ -1,5 +1,7 @@
 package game.engine.colonist.desires;
 
+import game.engine.colonist.topics.experience.Experience;
+import game.engine.colonist.topics.experience.HomeExperience;
 import game.engine.buildings.Building;
 import game.engine.buildings.Dwelling;
 import game.engine.colonist.ActionManager;
@@ -9,7 +11,6 @@ import game.engine.inventory.Inventory;
 import game.engine.map.tiles.BuildingSnapshot;
 import game.engine.time.GameTime;
 
-import java.util.EnumSet;
 import java.util.Set;
 
 /**
@@ -19,8 +20,8 @@ import java.util.Set;
 public class HomeFurnishingNoticer implements Noticer {
 
     @Override
-    public Set<NoticeTrigger> triggers() {
-        return EnumSet.of(NoticeTrigger.ARRIVED_HOME, NoticeTrigger.HOME_CONTENTS_CHANGED);
+    public Set<Class<? extends Experience>> triggers() {
+        return Set.of(HomeExperience.ArrivedHome.class, HomeExperience.ContentsChanged.class);
     }
 
     @Override

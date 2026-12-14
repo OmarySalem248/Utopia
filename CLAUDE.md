@@ -36,7 +36,8 @@ Read the relevant one before changing a system:
 - Prefer small targeted changes over large rewrites.
 - Colonists act through their `ActionManager`, the event bus and their own `MemoryMap`, never through `Colony` or the real `GameMap`.
 - Key anything a colonist knows about by its `Ref` (`engine.colonist.mind`), not by name; see "The mind and its shared key" in `ARCHITECTURE.md`.
-- Anything a Utopian does that gives a topic or changes an opinion goes through `ActionManager.experience(...)` with a record from `engine.colonist.topics.experience` (one sealed interface per kind, shaped in `OpinionShaper`), not straight into `TopicMemory`; see `docs/TOPICS_SYSTEM.md`.
+- Anything that happens to a Utopian that gives a topic, changes an opinion or wakes a desire goes through `ActionManager.experience(...)` with a record from `engine.colonist.topics.experience` (one sealed interface per kind). The `Mind` absorbs it next tick into topics (`OpinionShaper`) and desires (noticers); don't write straight into `TopicMemory` or `DesireSet`. See `docs/TOPICS_SYSTEM.md`.
+- What a colonist decides each tick is a `Drive` (`engine.colonist.drives`), asked in order by `ActionManager`; add behaviour as a drive (or inside one), not as more code in `ActionManager`.
 - Colonists tick in parallel groups (`ConflictGraph`), so objects shared between groups need `synchronized`.
 - UI updates off the Swing thread go through `SwingUtilities.invokeLater`.
 - No debug `System.out` output.

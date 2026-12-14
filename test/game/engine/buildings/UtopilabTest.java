@@ -115,8 +115,8 @@ class UtopilabTest {
         ColonistAvatar avatar = game.getMap().getAvatars().stream()
                 .filter(a -> a.getColonist() == vera).findFirst().orElseThrow();
         assertNotNull(avatar.getActionManager());
-        assertEquals(90, avatar.getActionManager().getTaste().like(Flavour.SWEETNESS));
-        assertEquals(-60, avatar.getActionManager().getTaste().like(Flavour.BITTERNESS));
+        assertEquals(90, avatar.getActionManager().getMind().taste().like(Flavour.SWEETNESS));
+        assertEquals(-60, avatar.getActionManager().getMind().taste().like(Flavour.BITTERNESS));
         assertNotNull(lab.getFreeTube(), "tube is free again");
     }
 
