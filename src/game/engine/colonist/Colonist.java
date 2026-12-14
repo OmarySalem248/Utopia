@@ -48,6 +48,7 @@ public class Colonist {
 
     public boolean isInteractingAt(long tick)   { return tick < interactingUntil; }
     public void setInteractingUntil(long tick)  { this.interactingUntil = tick; }
+    public long getInteractingUntil()           { return interactingUntil; }
 
     // ----- Social battery -----
     // Interactions drain it (from the initiator's thread, possibly not ours), being alone on a

@@ -79,7 +79,7 @@ A colonist is split into three objects. `Colonist` holds the data: name, age, en
 
 Each tick, `ActionManager.run` does this:
 
-1. Perceive: observe the surroundings (field of view into memory, and the 3 × 3 tiles it can touch via `COLONIST_OBSERVE`), then `Mind.absorb` the experiences raised since last tick (topics and opinions, then desires).
+1. Perceive: observe the surroundings (field of view into memory; who is within one tile is kept up to date as people move, see "Reach" in `COLONIST_ACTIONS.md`), then `Mind.absorb` the experiences raised since last tick (topics and opinions, then desires).
 2. Body: hunger, social battery and effects, asleep or awake.
 3. If awake, ask the drives in order (`engine.colonist.drives`): collapse, hunger, winding down leisure, sleep, work, leisure, social. See `COLONIST_ACTIONS.md`.
 4. Tick the action queue.
@@ -160,7 +160,7 @@ A basic miner takes 2 in-game days to break a tile; several miners can share one
 
 A `Personality` scores five traits: friendliness, humour, influence, romance and seduction. `PersonalityFactory` has presets such as `futureDictator`, `funGuy` and `perfectionist`. Relationships are per pair and typed as platonic, familial, romantic, sexual, admiration or proximity.
 
-Every even hour, an awake colonist may start a chat with someone on the 3 × 3 tiles around them, in the same building or both outdoors. Chats last 5 to 20 ticks depending on both colonists' sociability. Romance can lead to marriage and pregnancy, and newborns get generated names.
+An awake colonist may start a chat with someone within one tile of them, in the same building or both outdoors, once the pair's cooldown has passed. Chats last 5 to 20 ticks depending on both colonists' sociability. Romance can lead to marriage and pregnancy, and newborns get generated names.
 
 `ColonyLeadership` starts in `Anarchy`. `setLeadership` picks the most favoured living colonist as Tribe Leader and switches to `TribalGovernment`, which assigns unemployed adults to farms when food runs short. `GovernmentType` also lists democracy, monarchy, council, theocracy, fascism, socialism and communism, not yet built.
 
@@ -182,7 +182,7 @@ The annotations show a codebase mid-refactor toward macro/micro actions and memo
 
 **Planned or in progress, per the annotations**
 
-- **Map access overhaul.** `Map/MASSIVE OVERHAUL…` asks for colonists to stop touching the real map directly. Movement, vision, tree and mine changes now go through the event bus; the note weighs that against one event that hands each colonist its 3 × 3 interactable tiles, which `COLONIST_OBSERVE` now does.
+- **Map access overhaul.** `Map/MASSIVE OVERHAUL…` asks for colonists to stop touching the real map directly. Movement, vision, tree and mine changes now go through the event bus; the note weighed that against one event that hands each colonist its 3 × 3 interactable tiles. That event (`COLONIST_OBSERVE`) is gone: tiles now keep each avatar's reach up to date as people move.
 - **Movement rework.** `actions/queue/Rework destination` describes a `MoveManager` with a path queue. The later `Macro vs Micro Actions` note expects macros to make it obsolete; `MoveManager` is still in the source.
 - **Search as an inverted delivery.** `Map/Search Tile` describes a `SearchTile` as an imaginary destination for "I know what, not where" jobs. `Search deliver macros` describes `FetchAction` wrapping search and delivery so origin and destination stay in one place.
 - **Smarter colony inventory.** `ColonyInvMap` has a TODO to index resources by building, so colonists know where to look first.

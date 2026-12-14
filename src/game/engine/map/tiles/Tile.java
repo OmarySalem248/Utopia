@@ -26,6 +26,8 @@ public class Tile {
     public final int col, row;
     public Building building;
     private final List<ColonistAvatar> colonists = new CopyOnWriteArrayList<>();
+    /** This tile and the up-to-8 around it, set by the map: whoever stands here can reach anyone on these. */
+    private List<Tile> neighbourhood = List.of(this);
 
     public Tile(int col, int row) {
         this.col      = col;
@@ -52,12 +54,35 @@ public class Tile {
         return building != null;
     }
 
+    public void setNeighbourhood(List<Tile> tiles) { this.neighbourhood = List.copyOf(tiles); }
+    public List<Tile> getNeighbourhood()            { return neighbourhood; }
+
+    /**
+     * Stepping onto this tile: everyone on the tiles around comes into the newcomer's reach and the newcomer into
+     * theirs (see {@link ColonistAvatar#inReach()}). Costs one pass over the people around, once per step, so
+     * nobody has to scan for company every tick.
+     */
     public void colonistEnter(ColonistAvatar c){
         colonists.add(c);
+        for (Tile tile : neighbourhood) {
+            for (ColonistAvatar other : tile.colonists) {
+                if (other == c) continue;
+                other.cameIntoReach(c);
+                c.cameIntoReach(other);
+            }
+        }
     }
 
+    /** Stepping off: everyone around goes out of reach (the next tile's enter brings back those still near). */
     public void colonistExit(ColonistAvatar c){
         colonists.remove(c);
+        for (Tile tile : neighbourhood) {
+            for (ColonistAvatar other : tile.colonists) {
+                if (other == c) continue;
+                other.wentOutOfReach(c);
+                c.wentOutOfReach(other);
+            }
+        }
     }
 
 

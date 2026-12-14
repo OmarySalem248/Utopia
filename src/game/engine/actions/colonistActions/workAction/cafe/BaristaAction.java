@@ -17,7 +17,6 @@ import game.engine.buildings.Restaurant;
 import game.engine.colonist.ActionManager;
 import game.engine.colonist.ColonistAvatar;
 import game.engine.colonist.career.job.BaristaJob;
-import game.engine.map.tiles.Tile;
 import game.engine.colonist.memory.search.ClassSearch;
 import game.engine.inventory.items.Item;
 import game.engine.inventory.items.ItemStack;
@@ -128,15 +127,13 @@ public class BaristaAction extends WorkAction {
             }
             return;
         }
-        for (Tile tile : colonistam.getNearbyTiles()) {
-            if (tile == null || tile.getBuilding() != restaurant) continue;
-            for (ColonistAvatar other : tile.getColonists()) {
-                if (other.getColonist() == order.getCustomer() && order.deliver()) {
-                    int paid = order.takePayment();
-                    if (paid > 0) colonistam.getEventBus().fire(new GameEvent<>(GameEventType.SALE, new SaleEvent(
-                            paid, restaurant.getSplit(), colonist, ((Item) order.getItem()).getName() + " at " + restaurant.getName())));
-                    return;
-                }
+        for (ColonistAvatar other : colonistam.getAvatar().inReach()) {
+            if (other.getCurrentTile().getBuilding() != restaurant) continue;
+            if (other.getColonist() == order.getCustomer() && order.deliver()) {
+                int paid = order.takePayment();
+                if (paid > 0) colonistam.getEventBus().fire(new GameEvent<>(GameEventType.SALE, new SaleEvent(
+                        paid, restaurant.getSplit(), colonist, ((Item) order.getItem()).getName() + " at " + restaurant.getName())));
+                return;
             }
         }
         order.cancel(); // customer gone (or cancelled meanwhile): the food stays in the restaurant

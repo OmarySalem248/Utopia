@@ -17,7 +17,6 @@ import game.engine.event.timeline.Category;
 import game.engine.inventory.Delivery;
 import game.engine.inventory.items.Item;
 import game.engine.map.tiles.BuildingSnapshot;
-import game.engine.map.tiles.Tile;
 
 import java.util.EnumSet;
 import game.engine.colonist.topics.experience.WorldExperience;
@@ -135,14 +134,11 @@ public class ShopAction extends MacroAction implements DesireAction {
         setComplete(true);
     }
 
-    /** Trading staff on duty at this market on the tiles around us. */
+    /** Trading staff on duty at this market within reach. */
     private ColonistAvatar findTrader() {
-        for (Tile tile : colonistam.getNearbyTiles()) {
-            if (tile == null || tile.getBuilding() != market) continue;
-            for (ColonistAvatar other : tile.getColonists()) {
-                if (other.getColonist() == colonist) continue;
-                if (market.isOnDuty(other.getColonist(), now())) return other;
-            }
+        for (ColonistAvatar other : colonistam.getAvatar().inReach()) {
+            if (other.getCurrentTile().getBuilding() != market) continue;
+            if (market.isOnDuty(other.getColonist(), now())) return other;
         }
         return null;
     }

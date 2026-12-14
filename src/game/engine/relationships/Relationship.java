@@ -40,8 +40,8 @@ public class Relationship {
     }
 
     // ----- Interaction cooldown -----
-    // Read and written only inside InteractAction.claim (under its lock), so no sync of its own.
-    private long lastInteraction = Long.MIN_VALUE; // game tick; MIN_VALUE = never
+    // Written only inside InteractAction.claim (under its lock); volatile for the social drive's look-ahead.
+    private volatile long lastInteraction = Long.MIN_VALUE; // game tick; MIN_VALUE = never
 
     /** Whether enough time has passed since this pair's last interaction to start {@code action}. */
     public boolean canQueue(InteractAction action, long now) {
@@ -53,7 +53,20 @@ public class Relationship {
      * -100..100): close pairs meet up to twice as often, pairs who dislike each other up to 1.5x less.
      */
     public int cooldownFor(InteractAction action) {
-        return action.baseCooldown() * (200 - closeness()) / 200;
+        return cooldownFor(action.baseCooldown());
+    }
+
+    public int cooldownFor(int baseCooldown) {
+        return baseCooldown * (200 - closeness()) / 200;
+    }
+
+    /**
+     * The first tick the owner would be up for an interaction with this base cooldown again, by their own side of
+     * the relationship; Long.MIN_VALUE if they never interacted.
+     */
+    public long readyAt(int baseCooldown) {
+        long last = lastInteraction;
+        return last == Long.MIN_VALUE ? Long.MIN_VALUE : last + cooldownFor(baseCooldown);
     }
 
     /** Strongest of platonic, romantic and familial, clamped to -100..100. */

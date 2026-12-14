@@ -30,6 +30,14 @@ public final class InteractionChooser {
 
     private InteractionChooser() {}
 
+    /**
+     * The shortest cooldown any interaction this pair could have: the fallback (shop talk for coworkers, else a chat),
+     * since flirts and arguments wait at least as long. Before this has passed, no choice can be claimed.
+     */
+    public static int shortestCooldown(boolean coworkers) {
+        return coworkers ? CoworkerInteract.COOLDOWN : ChitChatAction.COOLDOWN;
+    }
+
     public static InteractAction choose(Situation situation) {
         for (Choice c : CHOICES) {
             if (c.wants().test(situation)) return c.start().apply(situation.me(), situation.them());

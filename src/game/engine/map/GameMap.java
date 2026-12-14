@@ -8,7 +8,6 @@ import game.engine.buildings.workplaces.LumberMill;
 import game.engine.buildings.workplaces.Mine;
 import game.engine.buildings.misc.Storage;
 import game.engine.buildings.*;
-import game.engine.colonist.ActionManager;
 import game.engine.colonist.ColonistAvatar;
 import game.engine.environment.*;
 import game.engine.event.events.EnviroDamageEvent;
@@ -61,6 +60,7 @@ public class GameMap {
         for (int r = 0; r < rows; r++)
             for (int c = 0; c < cols; c++)
                 grid[r][c] = new Tile(c, r);
+        linkNeighbourhoods();
     }
 
     /** Create a map from an existing 2-D tile array [row][col]. */
@@ -68,6 +68,26 @@ public class GameMap {
         this.rows = grid.length;
         this.cols = grid[0].length;
         this.grid = grid;
+        linkNeighbourhoods();
+    }
+
+    /**
+     * Give every tile its 3x3 neighbourhood (fewer at the edges), for keeping track of who is in reach. A
+     * {@code MemoryMap} skips it: nobody stands on remembered tiles.
+     */
+    protected void linkNeighbourhoods() {
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                List<Tile> around = new ArrayList<>(9);
+                for (int dr = -1; dr <= 1; dr++) {
+                    for (int dc = -1; dc <= 1; dc++) {
+                        int rr = r + dr, cc = c + dc;
+                        if (rr >= 0 && rr < rows && cc >= 0 && cc < cols) around.add(grid[rr][cc]);
+                    }
+                }
+                grid[r][c].setNeighbourhood(around);
+            }
+        }
     }
 
     public static GameMap getBasicMap() {
@@ -275,25 +295,6 @@ public class GameMap {
         }
 
         return ray;
-    }
-
-    public void giveInteractTiles(ActionManager actionManager, Tile origin) {
-
-        ArrayList<Tile> tiles = new ArrayList();
-        for (int x = -1; x <= 1; x++) {
-            for(int y = -1; y <= 1; y++){
-                int col = origin.col + x;
-                int row = origin.row + y;
-
-                Tile tile = getTile(col, row);
-                if (tile == null) continue; // off the map — skip it, but keep checking the others
-
-                tiles.add(tile);
-            }
-
-        }
-        actionManager.setInteractable(tiles);
-
     }
 
     public Tile getTileFromCoords(Coords coords){

@@ -11,7 +11,6 @@ import game.engine.colonist.personality.PersonalityTraits;
 import game.engine.event.timeline.Category;
 import game.engine.inventory.items.Item;
 import game.engine.inventory.items.consumable.Consumable;
-import game.engine.map.tiles.Tile;
 import game.engine.map.tiles.BuildingSnapshot;
 import game.engine.colonist.mind.Ref;
 import game.engine.colonist.topics.experience.VenueExperience;
@@ -115,14 +114,11 @@ public class OrderFoodAction extends MacroAction {
         return colonistam.getCurrentTile().getBuilding() == restaurant;
     }
 
-    /** Staff on duty at this restaurant on the tiles around us, inside it (not staff of elsewhere visiting). */
+    /** Staff on duty at this restaurant within reach, inside it (not staff of elsewhere visiting). */
     private ColonistAvatar findBarista() {
-        for (Tile tile : colonistam.getNearbyTiles()) {
-            if (tile == null || tile.getBuilding() != restaurant) continue;
-            for (ColonistAvatar other : tile.getColonists()) {
-                if (other.getColonist() == colonist) continue;
-                if (restaurant.isOnDuty(other.getColonist(), now())) return other;
-            }
+        for (ColonistAvatar other : colonistam.getAvatar().inReach()) {
+            if (other.getCurrentTile().getBuilding() != restaurant) continue;
+            if (restaurant.isOnDuty(other.getColonist(), now())) return other;
         }
         return null;
     }

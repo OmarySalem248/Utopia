@@ -5,13 +5,16 @@ import game.engine.relationships.RelationshipType;
 
 public class ChitChatAction extends InteractAction {
 
+    /** Two game hours between chats (scaled by closeness, see Relationship.cooldownFor). */
+    public static final int COOLDOWN = 120;
+
     public ChitChatAction(Colonist c1, Colonist c2) {
         super(c1, c2, 10); // max ticks; InteractAction's roll usually ends it sooner
     }
 
     @Override
     public int baseCooldown() {
-        return 120; // two game hours
+        return COOLDOWN;
     }
 
     @Override

@@ -6,7 +6,6 @@ import game.engine.engineering.EngineeringRequest;
 import game.engine.event.events.BuildingCompleteEvent;
 import game.engine.event.events.ColonistCastRayEvent;
 import game.engine.event.events.ColonistMoveEvent;
-import game.engine.event.events.ColonistObserveEvent;
 import game.engine.event.events.EnviroDamageEvent;
 import game.engine.event.events.MineDamageEvent;
 import game.engine.event.events.MineObserveEvent;
@@ -45,10 +44,6 @@ public class EventManager {
         eventBus.subscribe(GameEventType.COLONIST_CASTRAY, event -> {
             ColonistCastRayEvent ray = (ColonistCastRayEvent) event.data();
             game.getMap().colonistCastRay( ray.visible() , ray.origin(), ray.dx(),ray.dy(),ray.memoryMap());
-        });
-        eventBus.subscribe(GameEventType.COLONIST_OBSERVE, event -> {
-            ColonistObserveEvent ob = (ColonistObserveEvent) event.data();
-            game.getMap().giveInteractTiles(ob.actionManager(),ob.origin());
         });
         eventBus.subscribe(GameEventType.TILE_NEIGHBOURS, event -> {
             TileGetNeighboursEvent tilen= (TileGetNeighboursEvent) event.data();

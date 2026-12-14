@@ -7,7 +7,6 @@ import game.engine.event.timeline.Category;
 import game.engine.event.timeline.Importance;
 import game.engine.map.tiles.BuildingSnapshot;
 import game.engine.colonist.ColonistAvatar;
-import game.engine.map.tiles.Tile;
 import game.engine.buildings.Building;
 import game.engine.colonist.topics.experience.VenueExperience;
 
@@ -56,15 +55,12 @@ public class RecreationAction extends MacroAction {
         super.setComplete(complete);
     }
 
-    /** Other awake Utopians on the tiles around us, in the venue (what the social check sees). */
+    /** Other awake Utopians within reach, in the venue (what the social drive sees). */
     private int othersAround() {
         Building here = colonistam.getCurrentTile().getBuilding();
         int n = 0;
-        for (Tile tile : colonistam.getNearbyTiles()) {
-            if (tile == null || tile.getBuilding() != here) continue;
-            for (ColonistAvatar other : tile.getColonists()) {
-                if (other != colonistam.getAvatar() && !other.getStatus().getIsAsleep()) n++;
-            }
+        for (ColonistAvatar other : colonistam.getAvatar().inReach()) {
+            if (other.getCurrentTile().getBuilding() == here && !other.getStatus().getIsAsleep()) n++;
         }
         return n;
     }

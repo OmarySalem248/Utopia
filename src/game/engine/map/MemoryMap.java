@@ -32,6 +32,10 @@ public class MemoryMap extends GameMap {
 
     public void setOnBuildingRemembered(Consumer<BuildingSnapshot> listener) { this.onBuildingRemembered = listener; }
 
+    /** Nobody stands on remembered tiles: no reach to keep track of. */
+    @Override
+    protected void linkNeighbourhoods() {}
+
     public MemoryMap(Tile spawnTile) {
         // Start with minimum dimensions to contain the spawn tile
         super(spawnTile.col + 1, spawnTile.row + 1);

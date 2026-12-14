@@ -26,7 +26,6 @@ import game.engine.colonist.topics.experience.WorldExperience;
 import game.engine.event.GameEvent;
 import game.engine.event.GameEventBus;
 import game.engine.event.GameEventType;
-import game.engine.event.events.ColonistObserveEvent;
 import game.engine.event.timeline.Category;
 import game.engine.event.timeline.Importance;
 import game.engine.event.timeline.TimelineEntry;
@@ -34,7 +33,6 @@ import game.engine.map.MemoryMap;
 import game.engine.map.tiles.Tile;
 import game.engine.time.GameTime;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -71,7 +69,6 @@ public class ActionManager {
 
     private boolean wasAtHome = false;
     private GameTime mentaltime = null;
-    private ArrayList<Tile> interactable;
     private final int handfull;
 
     public ActionManager(ColonistAvatar avatar, Tile startingTile, GameEventBus eventBus) {
@@ -115,9 +112,8 @@ public class ActionManager {
     // Main run loop
     // -------------------------------------------------------------------------
     public void run(GameTime time, Tile location) {
-        // Perceive: look around, then take in what happened since last tick
+        // Perceive: look around (who is in reach is kept up to date as people move), then take in what happened
         memory.observe(location.getCoords());
-        eventBus.fire(new GameEvent<>(GameEventType.COLONIST_OBSERVE, new ColonistObserveEvent(this,location)));
         this.mentaltime = time;
         memory.updateTime(mentaltime);
         noticeArrivals();
@@ -197,12 +193,4 @@ public class ActionManager {
         return building.getCoords().get(0);
     }
 
-    public void setInteractable(ArrayList<Tile> tiles) {
-        this.interactable = tiles;
-    }
-
-    /** The 3x3 tiles around us from the last observe pass (just our own tile before the first). */
-    public List<Tile> getNearbyTiles() {
-        return interactable != null ? interactable : List.of(getCurrentTile());
-    }
 }

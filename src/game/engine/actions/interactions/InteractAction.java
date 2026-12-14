@@ -60,13 +60,14 @@ public abstract class InteractAction  extends MacroAction {
      * conversation going (both used to start their own, doubling the effect). The reservation
      * simply expires after the duration, so an interaction cut short can't leave anyone stuck.
      * Safe across clock threads: neighbours on different threads may both try at once.
-     * Either one having an empty social battery stops it, unless they are close companions.
+     * The initiator's own empty social battery stops it, unless the other is a close companion. The other's battery
+     * doesn't count: the initiator can't see it.
      * @return true if both were free and are now reserved
      */
     public boolean claim(long now) {
         synchronized (CLAIM_LOCK) {
             if (c1.isInteractingAt(now) || c2.isInteractingAt(now)) return false;
-            if (needsBattery() && (!c1.canInteractWith(c2) || !c2.canInteractWith(c1))) return false;
+            if (needsBattery() && !c1.canInteractWith(c2)) return false;
             if (!rel1.canQueue(this, now) || !rel2.canQueue(this, now)) return false;
             c1.setInteractingUntil(now + duration);
             c2.setInteractingUntil(now + duration);

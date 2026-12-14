@@ -8,13 +8,16 @@ import game.engine.relationships.RelationshipType;
 /** A chat between two Utopians at their shared workplace; replaces ChitChat there. */
 public class CoworkerInteract extends InteractAction {
 
+    /** Coworkers talk shop more often than they chat. */
+    public static final int COOLDOWN = 60;
+
     public CoworkerInteract(Colonist c1, Colonist c2) {
         super(c1, c2, 5); // max ticks; InteractAction's roll usually ends it sooner
     }
 
     @Override
     public int baseCooldown() {
-        return 60; // coworkers talk shop more often than they chat
+        return COOLDOWN;
     }
 
     @Override

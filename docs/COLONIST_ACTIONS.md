@@ -6,7 +6,7 @@ Every tick, a colonist's `ActionManager` picks what matters and ticks its queue.
 
 1. **`GameClock.tick()`** (1 tick = 1 game minute). Runs due scheduled `Tickable`s (incubators, building completion) on the clock thread, then ticks every avatar. Colonists that could interact are grouped on one thread; groups run in parallel, so shared objects need `synchronized`.
 2. **`ActionManager.run()`** (per colonist). The colonist's brain; it never does work itself.
-   - a. Perceive: update memory map and nearby tiles, notice arriving home, then `Mind.absorb` everything experienced since last tick (see "Experiences" below).
+   - a. Perceive: update the memory map (field of view), notice arriving home, then `Mind.absorb` everything experienced since last tick (see "Experiences" below).
    - b. Body (asleep too): social battery, hunger, the hunger effect, the `EffectsManager`.
    - c. Decide: ask the **drives** (`engine.colonist.drives`) in order; each may queue actions, and one returning true stops the rest (asleep colonists skip this).
    - d. Status = name of the queue's top action, then `queue.tick()`.
@@ -66,7 +66,7 @@ Tiredness is a `Tiredness` level from `Colonist.getTiredness()`: NIGHT_TIRED (en
 - **Sleep** (`SleepDrive`): EXHAUSTED → go home, even mid-shift. At home with energy under 1000 (and not already rested enough for work, and not setting out for leisure) → queue SleepAction and stop evaluating. SleepAction wakes the colonist at 900+ energy with work due, or at 1000.
 - **Work** (`WorkDrive`). *Early leave:* during the shift, if the WorkAction says `hasNothingLeftToDo()` → `setReminder()`, set `workDone`, go home if tired. *Shift over:* outside work hours, once `canStopNow()` → `setReminder()` (sets `workDone` if it returns true), complete the work, go home if tired. *Quitting:* gone unpaid too long, once the shift is wrapped up. *Work:* in work hours, not exhausted, with no WorkAction queued and `!workDone` → build one from `profession.getWorkAction()` by reflection and queue it.
 - **Desires, then recreation** (`LeisureDrive`): off duty, not wrapping up a shift, no leisure running. Tired → go home. Otherwise the most urgent unblocked desire (`DesireSet.best`) is pursued if `DesireArbiter` prefers it (urgency ≥ social battery; see `CRAFTING_SYSTEM.md`). Else head for the nearest remembered building of a `BuildingType.RECREATION` type (Park, Cafe) (RecreationAction); none remembered → record a failed search (6-hour cooldown) and go home.
-- **Social** (`SocialDrive`): each tick, an interaction with someone on a nearby tile in the same building (or both outdoors). `InteractionChooser` picks the first of an ordered list that wants to happen: a flirt, an argument, shop talk (CoworkerInteract, both in their shared workplace), else ChitChatAction. Needs both social batteries above 0 (unless spouses or family), and the pair's `Relationship` cooldown for that interaction to have passed. ChitChat and CoworkerInteract are about a topic the initiator picks; see `TOPICS_SYSTEM.md`. A mutually attracted, single pair may flirt instead (`FlirtAction`, also in `TOPICS_SYSTEM.md`), and a Utopian who dislikes the other (platonic −20 or below) may argue instead (`ArgueAction`, same doc).
+- **Social** (`SocialDrive`): an interaction with someone awake within reach, in the same building (or both outdoors). `InteractionChooser` picks the first of an ordered list that wants to happen: a flirt, an argument, shop talk (CoworkerInteract, both in their shared workplace), else ChitChatAction. Needs the initiator's own social battery above 0 (unless the other is their spouse or family; the other's battery doesn't count, as nobody can see it), and the pair's `Relationship` cooldown for that interaction to have passed. The drive doesn't scan every tick (see "Reach" below): it looks at newcomers as they arrive, and at everyone in reach only when someone could next be free (the earliest cooldown from the initiator's side, someone's conversation ending, their own conversation ending) or every `RECHECK_TICKS` (15) for what nothing announces, such as someone waking up. ChitChat and CoworkerInteract are about a topic the initiator picks; see `TOPICS_SYSTEM.md`. A mutually attracted, single pair may flirt instead (`FlirtAction`, also in `TOPICS_SYSTEM.md`), and a Utopian who dislikes the other (platonic −20 or below) may argue instead (`ArgueAction`, same doc).
 
 ### Experiences
 
@@ -78,7 +78,11 @@ Before the drives (every tick, asleep too): +1 hunger every 30 ticks, every 90 w
 
 ## Social battery
 
-Max = 150 + EXTROVERSION (traits run -100 to 100, so 50 to 250). Starts full. Each interaction drains both participants by its `batteryCostPerTick()` every tick; being the only Utopian on your tile recharges +1 every 10 ticks, asleep or awake.
+Max = 150 + EXTROVERSION (traits run -100 to 100, so 50 to 250). Starts full. Each interaction drains both participants by its `batteryCostPerTick()` every tick (down to 0); being the only Utopian on your tile recharges +1 every 10 ticks, asleep or awake. Only the initiator's battery decides whether an interaction starts, so a drained Utopian can still be drawn into one.
+
+## Reach
+
+Who is within one tile of a Utopian (any building, awake or not) is kept on their `ColonistAvatar` (`inReach()`), updated as people move rather than scanned for: each `Tile` knows its 3×3 neighbourhood, and `Tile.colonistEnter`/`colonistExit` add or remove the mover and everyone around, on both sides. That costs one pass over the people near a tile per step; standing still costs nothing. Newcomers are also kept (`takeNewcomers()`) for the social drive. Anything looking for someone nearby (the social drive, a customer looking for the barista, the barista for the customer, a shopper for the trader, the crowd count at a park) uses `inReach()` and filters by building.
 ## The work lifecycle
 
 shift starts → queue WorkAction → work → nothing left / shift ends → `setReminder` → ToDo in memory → when due: `workDone = false`
