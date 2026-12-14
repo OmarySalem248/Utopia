@@ -12,6 +12,10 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class Relationship {
+    /** Platonic at or below this: "Nemisis". */
+    public static final int NEMESIS = -80;
+    /** Platonic at or below this (and above {@link #NEMESIS}): "Enemies". */
+    public static final int ENEMIES = -50;
     private Colonist other;      // the other colonist this relationship is with
     private String type;
 
@@ -151,8 +155,8 @@ public class Relationship {
                 t = RelationshipType.PLATONIC;
                 if (current >= 80) setTypeAdv(t,"Best Friends");
                 else if (current >= 50) setTypeAdv(t,"Friends");
-                else if (current <= -80) setTypeAdv(t,"Nemisis");
-                else if (current <= -50) setTypeAdv(t,"Enemies");
+                else if (current <= NEMESIS) setTypeAdv(t,"Nemisis");
+                else if (current <= ENEMIES) setTypeAdv(t,"Enemies");
                 break;
 
             case FAMILIAL:

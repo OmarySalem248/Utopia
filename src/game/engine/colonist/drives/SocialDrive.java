@@ -9,6 +9,7 @@ import game.engine.colonist.Colonist;
 import game.engine.colonist.ColonistAvatar;
 import game.engine.relationships.Relationship;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -74,8 +75,8 @@ public final class SocialDrive implements Drive {
                 nextLook = Math.min(nextLook, ready);
                 continue;
             }
-            InteractAction chat = InteractionChooser.choose(
-                    new InteractionChooser.Situation(me, them, coworkers, ThreadLocalRandom.current()));
+            InteractAction chat = InteractionChooser.choose(new InteractionChooser.Situation(
+                    me, them, coworkers, present(body), ThreadLocalRandom.current()));
             if (chat.claim(ctx.tick)) {
                 am.getQueue().add(new QueuedAction(chat, Priority.SOCIAL, true, true));
                 return false; // one conversation at a time
@@ -83,6 +84,13 @@ public final class SocialDrive implements Drive {
             // Not this time (the pick has a longer cooldown, or they got busy): the next look tries again
         }
         return false;
+    }
+
+    /** Everyone within reach: who can't be gossiped about. */
+    private static List<Colonist> present(ColonistAvatar body) {
+        List<Colonist> present = new ArrayList<>();
+        for (ColonistAvatar a : body.inReach()) present.add(a.getColonist());
+        return present;
     }
 
     /** When this Utopian could next interact with {@code them}, by their own side of the relationship. */

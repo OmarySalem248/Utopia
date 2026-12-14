@@ -1,12 +1,17 @@
 package game.engine.colonist;
 
 import game.engine.colonist.personality.PersonalityTraits;
+import game.engine.colonist.personality.Quirk;
 
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * A utopian designed by the player in the Utopilab: name, sex, sexuality, personality traits and taste, plus
+ * A utopian designed by the player in the Utopilab: name, sex, sexuality, personality traits, taste and
+ * {@link #QUIRKS} quirks (free), plus
  * the creator-point rules that price it. Traits start at 0. The first {@link #FREE_POINTS} positive
  * points are free (none for now), every point a trait goes below 0 gives one point back, and any point past that is
  * bought with credits at a price that rises every {@link #PRICE_STEP_POINTS} points.
@@ -19,6 +24,8 @@ public class UtopianDesign {
     public static final int TRAIT_MIN = -100;
     public static final int TRAIT_MAX = 100;
     public static final int START_AGE = 18;
+    /** Quirks a design must have: exactly this many. */
+    public static final int QUIRKS = 3;
     /** 24 in-game hours in a growth tube. */
     public static final long GROW_TICKS = 1440;
 
@@ -35,6 +42,8 @@ public class UtopianDesign {
     private final EnumMap<PersonalityTraits, Integer> traits = new EnumMap<>(PersonalityTraits.class);
     /** Food likes: free, they cost no points. */
     private final ColonistTaste taste;
+    /** Yes-or-no traits: free, they cost no points. */
+    private final EnumSet<Quirk> quirks = EnumSet.noneOf(Quirk.class);
 
     public UtopianDesign(String name, char sex, char sexuality, Map<PersonalityTraits, Integer> traits) {
         this(name, sex, sexuality, traits, ColonistTaste.neutral());
@@ -42,6 +51,12 @@ public class UtopianDesign {
 
     public UtopianDesign(String name, char sex, char sexuality, Map<PersonalityTraits, Integer> traits,
                          ColonistTaste taste) {
+        this(name, sex, sexuality, traits, taste, Set.of());
+    }
+
+    public UtopianDesign(String name, char sex, char sexuality, Map<PersonalityTraits, Integer> traits,
+                         ColonistTaste taste, Set<Quirk> quirks) {
+        this.quirks.addAll(quirks);
         this.taste = taste == null ? ColonistTaste.neutral() : taste;
         this.name = name;
         this.sex = sex;
@@ -56,6 +71,10 @@ public class UtopianDesign {
     public char getSexuality() { return sexuality; }
     public Map<PersonalityTraits, Integer> getTraits() { return new EnumMap<>(traits); }
     public ColonistTaste getTaste() { return taste; }
+    public Set<Quirk> getQuirks() { return Collections.unmodifiableSet(quirks); }
+
+    /** Whether exactly {@link #QUIRKS} quirks are picked, as the Utopilab requires. */
+    public boolean hasAllQuirks() { return quirks.size() == QUIRKS; }
 
     /** Sum of the positive trait values. */
     public int pointsUsed() {

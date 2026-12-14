@@ -41,7 +41,7 @@ All code sits under `src/game`, about 11,300 lines of Java in two top-level pack
 | `engine.colonist.desires` | Wants beyond survival: indefinite mental notes, what notices them and when they're pursued | `Desire`, `DesireSet`, `BucketedDesireSet`, `Noticer`, `NoticerRegistry`, `DesireArbiter`, `FurnishHomeDesire` |
 | `engine.crafting` | Workshop recipes and work orders | `Recipe`, `RecipeBook`, `CraftOrder` |
 | `engine.colonist.career` | Professions and jobs | `Profession`, `ProfessionRegistry`, `Farmer`, `Engineer`, `Woodcutter`, `Miner`, `TribeLeader`, `Job` |
-| `engine.colonist.personality` | Traits and preset personalities | `Personality`, `PersonalityTraits`, `PersonalityFactory` |
+| `engine.colonist.personality` | Traits, quirks and preset personalities | `Personality`, `PersonalityTraits`, `Quirk`, `PersonalityFactory` |
 | `engine.actions` | Everything a colonist or the colony can do | `ActionQueue`, `QueuedAction`, macro, micro, work and interaction actions |
 | `engine.buildings` | Base building classes, the build menu and construction projects (`projects`); concrete buildings in `workplaces` (Farm, Mine, Lumber Mill, Engineering Hub, Tribe Centre, plant incubators), `dwelling` (House), `recreation` (Cafe, Park) and `misc` (Storage) | `Building`, `EmployingBuilding`, `Dwelling`, `StorageFacility`, `Farm`, `EngineeringHub`, `BuildingProject`, `PlantIncubater` |
 | `engine.environment` | Trees and other map objects | `EnviroObject`, `Tree`, `OakTree`, `BirchTree`, `GrowingTree` |
@@ -91,7 +91,7 @@ Every action extends `ColonistAction`, whose `execute()` returns true when it is
 - **Micro actions** do one concrete step: `MoveAction`, `PickupAction`, `DropAction`, `CollectDeliveryAction`, `DepositDeliveryAction`, `CheckAction`, `SleepAction`, `EatAction`, plus work steps such as `PlantAction`, `TendAction`, `HarvestAction`, `ChopAction`, `MineAction` and `ConstructAction`.
 - **Macro actions** hold their own micro queue and decide which micro to queue next in `updateQueue()`. The design note calls them "multiple micros in a trench coat". `SearchAction`, `EnviroSearchAction`, `FetchAction`, `DeliverAction`, `StoreAction` and `DropOffAction` are the shared macros.
 - **Work actions** are macros with shift hooks: `hasNothingLeftToDo()`, `canStopNow()` (false while carrying goods) and `setReminder()` (record when work is next needed).
-- **Interactions** (`ChitChatAction`, `FlirtAction`, `DateAction`, `ProposeAction`, `MarryAction`, `IntercourseAction`, `WorshipAction`, `LeaderSpeech` and others) involve two colonists, run for a fixed duration and change both relationships. `claim()` reserves both colonists so a pair has only one conversation at a time.
+- **Interactions** (`ChitChatAction`, `JokeAction`, `GossipAction`, `FlirtAction`, `DateAction`, `ProposeAction`, `MarryAction`, `IntercourseAction`, `WorshipAction`, `LeaderSpeech` and others) involve two colonists, run for a fixed duration and change both relationships. `claim()` reserves both colonists so a pair has only one conversation at a time.
 - **Colony actions** (`AssignAction`, `BuildAction`) act on the colony as a whole.
 
 Because a macro keeps its own queue, a distracted colonist can set work aside and later pick it up where it left off.
@@ -158,7 +158,7 @@ A basic miner takes 2 in-game days to break a tile; several miners can share one
 
 ### Society and government
 
-A `Personality` scores five traits: friendliness, humour, influence, romance and seduction. `PersonalityFactory` has presets such as `futureDictator`, `funGuy` and `perfectionist`. Relationships are per pair and typed as platonic, familial, romantic, sexual, admiration or proximity.
+A `Personality` scores seven traits (friendliness, humour, influence, romance, sensitivity, extroversion and patience) and holds a set of yes-or-no quirks (see `SOCIAL_SYSTEM.md`). `PersonalityFactory` has presets such as `futureDictator`, `funGuy` and `perfectionist`. Relationships are per pair and typed as platonic, familial, romantic, sexual, admiration or proximity.
 
 An awake colonist may start a chat with someone within one tile of them, in the same building or both outdoors, once the pair's cooldown has passed. Chats last 5 to 20 ticks depending on both colonists' sociability. Romance can lead to marriage and pregnancy, and newborns get generated names.
 

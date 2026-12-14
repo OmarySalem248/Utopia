@@ -4,6 +4,7 @@ import game.engine.colonist.Colonist;
 import game.engine.colonist.career.profession.ProfessionRegistry;
 import game.engine.colonist.mind.Ref;
 import game.engine.colonist.personality.Personality;
+import game.engine.colonist.personality.Quirk;
 import game.engine.colonist.topics.Topic;
 import game.engine.relationships.Relationship;
 import game.engine.relationships.RelationshipType;
@@ -54,6 +55,16 @@ class FlirtActionTest {
         r.setValue(RelationshipType.ROMANTIC, 0);
         bob.setTaken(true);
         assertFalse(FlirtAction.wantsToFlirt(ann, bob, always));
+    }
+
+    @Test
+    void aSeductiveUtopianFlirtsMoreReadily() {
+        Colonist ann = utopian("Ann", 'F', 30), bob = utopian("Bob", 'M', 30);
+        Colonist vamp = new Colonist(null, "Vamp", ProfessionRegistry.get("Unemployed"), 30, 1000, 1, 'F',
+                new Personality(Map.of()).withQuirks(Quirk.SEDUCTIVE));
+        Random justUnder = new Random() { @Override public double nextDouble() { return 0.45; } };
+        assertFalse(FlirtAction.wantsToFlirt(ann, bob, justUnder));
+        assertTrue(FlirtAction.wantsToFlirt(vamp, bob, justUnder));
     }
 
     @Test

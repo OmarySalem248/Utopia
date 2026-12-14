@@ -2,9 +2,9 @@ package game.engine.actions.interactions;
 
 import game.engine.colonist.Colonist;
 
+import java.util.Collection;
 import java.util.List;
-import java.util.function.BiFunction;
-import java.util.function.Predicate;
+import java.util.function.Function;
 import java.util.random.RandomGenerator;
 
 /**
@@ -13,26 +13,35 @@ import java.util.random.RandomGenerator;
  */
 public final class InteractionChooser {
 
-    /** The pair and their circumstances, as the social check sees them. */
-    public record Situation(Colonist me, Colonist them, boolean coworkers, RandomGenerator rng) {}
+    /**
+     * The pair and their circumstances, as the social check sees them. {@code present} is everyone in the initiator's
+     * reach (they may include {@code them}): who can't be talked about behind their back.
+     */
+    public record Situation(Colonist me, Colonist them, boolean coworkers, Collection<Colonist> present,
+                            RandomGenerator rng) {}
 
-    private record Choice(Predicate<Situation> wants, BiFunction<Colonist, Colonist, InteractAction> start) {}
+    /** The interaction this choice starts, or null if it doesn't want to happen. */
+    private interface Choice extends Function<Situation, InteractAction> {}
 
     private static final List<Choice> CHOICES = List.of(
             // Attracted and single: sometimes a flirt
-            new Choice(s -> FlirtAction.wantsToFlirt(s.me(), s.them(), s.rng()), FlirtAction::new),
+            s -> FlirtAction.wantsToFlirt(s.me(), s.them(), s.rng()) ? new FlirtAction(s.me(), s.them()) : null,
             // Disliking them: sometimes an argument
-            new Choice(s -> ArgueAction.wantsToArgue(s.me(), s.them(), s.rng()), ArgueAction::new),
+            s -> ArgueAction.wantsToArgue(s.me(), s.them(), s.rng()) ? new ArgueAction(s.me(), s.them()) : null,
+            // Feeling strongly about someone who isn't here: sometimes gossip about them
+            GossipAction::tryStart,
+            // Sometimes a joke, more often the funnier they are
+            s -> JokeAction.wantsToJoke(s.me(), s.rng()) ? new JokeAction(s.me(), s.them()) : null,
             // Both in their shared workplace: talk shop
-            new Choice(Situation::coworkers, CoworkerInteract::new),
+            s -> s.coworkers() ? new CoworkerInteract(s.me(), s.them()) : null,
             // Otherwise small talk
-            new Choice(s -> true, ChitChatAction::new));
+            s -> new ChitChatAction(s.me(), s.them()));
 
     private InteractionChooser() {}
 
     /**
      * The shortest cooldown any interaction this pair could have: the fallback (shop talk for coworkers, else a chat),
-     * since flirts and arguments wait at least as long. Before this has passed, no choice can be claimed.
+     * since every other choice waits at least as long. Before this has passed, no choice can be claimed.
      */
     public static int shortestCooldown(boolean coworkers) {
         return coworkers ? CoworkerInteract.COOLDOWN : ChitChatAction.COOLDOWN;
@@ -40,7 +49,8 @@ public final class InteractionChooser {
 
     public static InteractAction choose(Situation situation) {
         for (Choice c : CHOICES) {
-            if (c.wants().test(situation)) return c.start().apply(situation.me(), situation.them());
+            InteractAction action = c.apply(situation);
+            if (action != null) return action;
         }
         throw new IllegalStateException("the last choice always wants to");
     }

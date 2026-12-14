@@ -70,7 +70,7 @@ public class ColonistGen{
     /** A utopian grown in the Utopilab from the player's design: always {@link UtopianDesign#START_AGE}, unemployed. */
     public Colonist fromDesign(UtopianDesign d) {
         Colonist c = new Colonist(colony, d.getName(), new Unemployed(), UtopianDesign.START_AGE,
-                DESIGN_ENERGY, DESIGN_PRODUCTIVITY, d.getSex(), new Personality(d.getTraits()));
+                DESIGN_ENERGY, DESIGN_PRODUCTIVITY, d.getSex(), new Personality(d.getTraits()).withQuirks(d.getQuirks()));
         c.togglesexuality(d.getSexuality());
         c.setStatus("Fresh out of the Utopilab.");
         return c;

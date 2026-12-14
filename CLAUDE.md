@@ -30,6 +30,7 @@ Read the relevant one before changing a system:
 - [`docs/ECONOMY_SYSTEM.md`](docs/ECONOMY_SYSTEM.md): credits, wages, industry budgets, sale splits, the Exomarket and traders.
 - [`docs/CRAFTING_SYSTEM.md`](docs/CRAFTING_SYSTEM.md): workshops (Factory, Crafts Area), Internal Markets, and desires (Utopians' mental notes that send them shopping).
 - [`docs/TOPICS_SYSTEM.md`](docs/TOPICS_SYSTEM.md): topics: what Utopians remember and talk about, and how agreeing or disagreeing changes relationships.
+- [`docs/SOCIAL_SYSTEM.md`](docs/SOCIAL_SYSTEM.md): how an interaction is chosen, jokes, gossip, and personality quirks.
 
 ## Conventions
 

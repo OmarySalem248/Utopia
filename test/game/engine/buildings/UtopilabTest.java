@@ -8,12 +8,14 @@ import game.engine.colonist.ColonistTaste;
 import game.engine.inventory.items.consumable.food.Flavour;
 import game.engine.colonist.UtopianDesign;
 import game.engine.colonist.personality.PersonalityTraits;
+import game.engine.colonist.personality.Quirk;
 import game.engine.economy.Treasury;
 import game.engine.map.tiles.Tile;
 import org.junit.jupiter.api.Test;
 
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -61,6 +63,18 @@ class UtopilabTest {
     }
 
     @Test
+    void aDesignNeedsExactlyThreeQuirks() {
+        Map<PersonalityTraits, Integer> none = Map.of();
+        ColonistTaste taste = ColonistTaste.neutral();
+        assertFalse(design().hasAllQuirks());
+        assertFalse(new UtopianDesign("Vera", 'F', 'B', none, taste, Set.of(Quirk.NERD, Quirk.EGOMANIAC)).hasAllQuirks());
+        assertTrue(new UtopianDesign("Vera", 'F', 'B', none, taste,
+                Set.of(Quirk.NERD, Quirk.EGOMANIAC, Quirk.SEDUCTIVE)).hasAllQuirks());
+        assertFalse(new UtopianDesign("Vera", 'F', 'B', none, taste,
+                Set.of(Quirk.NERD, Quirk.EGOMANIAC, Quirk.SEDUCTIVE, Quirk.WORKAHOLIC)).hasAllQuirks());
+    }
+
+    @Test
     void spendRefusesWhenShortAndLogs() {
         Treasury t = new Treasury(500);
         assertFalse(t.spend(501, "too much"));
@@ -96,8 +110,9 @@ class UtopilabTest {
         int before = game.getColony().getPopulation();
         UtopianDesign base = design(PersonalityTraits.FRIENDLINESS, 80, PersonalityTraits.PATIENCE, -20);
         ColonistTaste sweetTooth = new ColonistTaste(Map.of(Flavour.SWEETNESS, 90, Flavour.BITTERNESS, -60));
-        UtopianDesign d = new UtopianDesign("Vera", 'F', 'B', base.getTraits(), sweetTooth);
-        assertEquals(base.totalPrice(), d.totalPrice(), "tastes are free");
+        Set<Quirk> quirks = Set.of(Quirk.NERD, Quirk.GOSSIPER, Quirk.TASTELESS);
+        UtopianDesign d = new UtopianDesign("Vera", 'F', 'B', base.getTraits(), sweetTooth, quirks);
+        assertEquals(base.totalPrice(), d.totalPrice(), "tastes and quirks are free");
 
         assertTrue(lab.getFreeTube().start(d, game.getEventBus(), game.getClock().getTick()));
         assertNull(lab.getFreeTube(), "the only tube is in use");
@@ -112,6 +127,7 @@ class UtopilabTest {
         assertEquals('B', vera.getSexuality());
         assertEquals(80, vera.getPersonality().getTrait(PersonalityTraits.FRIENDLINESS));
         assertEquals(-20, vera.getPersonality().getTrait(PersonalityTraits.PATIENCE));
+        assertEquals(quirks, vera.getPersonality().getQuirks());
         ColonistAvatar avatar = game.getMap().getAvatars().stream()
                 .filter(a -> a.getColonist() == vera).findFirst().orElseThrow();
         assertNotNull(avatar.getActionManager());

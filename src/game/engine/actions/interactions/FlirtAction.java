@@ -3,6 +3,7 @@ package game.engine.actions.interactions;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.mind.Ref;
 import game.engine.colonist.personality.PersonalityTraits;
+import game.engine.colonist.personality.Quirk;
 import game.engine.colonist.topics.Subject;
 import game.engine.colonist.topics.Topic;
 import game.engine.colonist.topics.TopicExchange;
@@ -30,6 +31,10 @@ public class FlirtAction extends InteractAction {
     /** Romantic value at which they stop flirting (dates take over, once ported). */
     private static final int ROMANTIC_CEILING = 50;
 
+    /** A {@link Quirk#SEDUCTIVE} Utopian's edge: added to the wish to flirt, and to the flirt roll. TODO author: placeholders */
+    static final double SEDUCTIVE_WISH = 0.1;
+    static final int SEDUCTIVE_ROLL = 10;
+
     public enum Outcome { NOTHING, CREEPY, SUCCESS }
 
     private Outcome outcome = null;
@@ -40,7 +45,7 @@ public class FlirtAction extends InteractAction {
 
     /**
      * Mutually attracted, unrelated adults of a suitable age gap, neither taken, not yet past
-     * {@link #ROMANTIC_CEILING}, and a roll that more romance on both sides makes likelier.
+     * {@link #ROMANTIC_CEILING}, and a roll that more romance on both sides, or c1 being Seductive, makes likelier.
      */
     public static boolean wantsToFlirt(Colonist c1, Colonist c2, RandomGenerator rng) {
         if (c1.getTaken() || c2.getTaken() || !compatible(c1, c2)) return false;
@@ -49,7 +54,8 @@ public class FlirtAction extends InteractAction {
         int rom1 = r1 == null ? 0 : r1.getValue(ROMANTIC);
         int rom2 = r2 == null ? 0 : r2.getValue(ROMANTIC);
         if (rom1 >= ROMANTIC_CEILING) return false;
-        return rng.nextDouble() + (rom1 + rom2) / 2000.0 > 0.5;
+        double seductive = c1.getPersonality().has(Quirk.SEDUCTIVE) ? SEDUCTIVE_WISH : 0;
+        return rng.nextDouble() + (rom1 + rom2) / 2000.0 + seductive > 0.5;
     }
 
     /** Attracted both ways, not related, both adults, and close enough in age. */
@@ -103,12 +109,13 @@ public class FlirtAction extends InteractAction {
         return ref.kind() == Ref.Kind.FEATURE && ref.id() == c2.getId();
     }
 
-    /** The original flirt roll. */
+    /** The original flirt roll, plus {@link #SEDUCTIVE_ROLL} for a Seductive flirt. */
     @Override
     protected void onComplete() {
         double roll = ThreadLocalRandom.current().nextDouble() * 100
                 + rel1.getValue(ROMANTIC) + rel2.getValue(ROMANTIC)
-                + c1.getPersonality().getTrait(PersonalityTraits.ROMANCE) / 10.0;
+                + c1.getPersonality().getTrait(PersonalityTraits.ROMANCE) / 10.0
+                + (c1.getPersonality().has(Quirk.SEDUCTIVE) ? SEDUCTIVE_ROLL : 0);
         if (roll > 80 && roll < 90) {
             outcome = Outcome.CREEPY;
             rel1.adjustValue(ROMANTIC, 1);

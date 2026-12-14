@@ -7,15 +7,18 @@ import game.engine.colonist.ColonistGen;
 import game.engine.colonist.ColonistTaste;
 import game.engine.colonist.UtopianDesign;
 import game.engine.colonist.personality.PersonalityTraits;
+import game.engine.colonist.personality.Quirk;
 import game.engine.inventory.items.consumable.food.Flavour;
 
 import javax.swing.*;
 import java.awt.*;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * Utopilab panel: design a utopian (name, sex, sexuality, traits), see what the creator points cost,
+ * Utopilab panel: design a utopian (name, sex, sexuality, traits, tastes, quirks), see what the creator points cost,
  * and start growing them in a free tube.
  */
 public class UtopilabPanel extends BuildingStatPanel {
@@ -34,6 +37,7 @@ public class UtopilabPanel extends BuildingStatPanel {
     private Map<PersonalityTraits, JSlider> sliders;
     private Map<PersonalityTraits, JLabel> values;
     private Map<Flavour, JSlider> tasteSliders;
+    private Map<Quirk, JCheckBox> quirkBoxes;
     private JLabel pointsLabel;
     private JLabel priceLabel;
     private JLabel creditsLabel;
@@ -65,6 +69,9 @@ public class UtopilabPanel extends BuildingStatPanel {
         addSection("Tastes (free: how much they like each flavour)");
         tasteSliders = new EnumMap<>(Flavour.class);
         for (Flavour f : Flavour.values()) add(tasteRow(f));
+
+        addSection("Quirks (free: pick " + UtopianDesign.QUIRKS + ")");
+        add(quirkGrid());
 
         addSection("Cost");
         pointsLabel = makeRow("");
@@ -157,6 +164,36 @@ public class UtopilabPanel extends BuildingStatPanel {
         return row;
     }
 
+    /** A tickbox per quirk, two to a row; its description is the tooltip. */
+    private JPanel quirkGrid() {
+        JPanel grid = new JPanel(new GridLayout(0, 2, 8, 0));
+        grid.setOpaque(false);
+        grid.setAlignmentX(LEFT_ALIGNMENT);
+        quirkBoxes = new EnumMap<>(Quirk.class);
+        for (Quirk q : Quirk.values()) {
+            JCheckBox box = new JCheckBox(q.label());
+            box.setOpaque(false);
+            box.setToolTipText(q.description());
+            box.addActionListener(e -> onQuirk(box));
+            quirkBoxes.put(q, box);
+            grid.add(box);
+        }
+        grid.setMaximumSize(new Dimension(Integer.MAX_VALUE, grid.getPreferredSize().height));
+        return grid;
+    }
+
+    /** No more than {@link UtopianDesign#QUIRKS}: a tick past that is undone. */
+    private void onQuirk(JCheckBox box) {
+        if (box.isSelected() && tickedQuirks().size() > UtopianDesign.QUIRKS) box.setSelected(false);
+        refresh();
+    }
+
+    private Set<Quirk> tickedQuirks() {
+        Set<Quirk> ticked = EnumSet.noneOf(Quirk.class);
+        quirkBoxes.forEach((q, b) -> { if (b.isSelected()) ticked.add(q); });
+        return ticked;
+    }
+
     /** Keeps the design within the lab's point cap: a slider can't go past what's left. */
     private void onSlider(PersonalityTraits trait) {
         int over = design().pointsUsed() - lab.getPointCap();
@@ -177,13 +214,14 @@ public class UtopilabPanel extends BuildingStatPanel {
         Map<Flavour, Integer> likes = new EnumMap<>(Flavour.class);
         tasteSliders.forEach((f, s) -> likes.put(f, s.getValue()));
         return new UtopianDesign(nameField.getText().trim(), selectedSex(),
-                SEXUALITY_CODES[sexualityBox.getSelectedIndex()], traits, new ColonistTaste(likes));
+                SEXUALITY_CODES[sexualityBox.getSelectedIndex()], traits, new ColonistTaste(likes), tickedQuirks());
     }
 
     /** Why Create is off right now, or null if it can go ahead. */
     private String blocker(UtopianDesign d) {
         if (d.getName().isEmpty()) return "Needs a name";
         if (!d.fitsCap(lab.getPointCap())) return "Over the point cap";
+        if (!d.hasAllQuirks()) return "Pick " + UtopianDesign.QUIRKS + " quirks";
         if (lab.getFreeTube() == null) return "No free tube";
         if (lab.isRequireHome() && game.findFreeHome() == null) return "No free home";
         if (game.getColony().getTreasury().getPlayerPool() < d.totalPrice()) return "Not enough credits";
@@ -199,6 +237,7 @@ public class UtopilabPanel extends BuildingStatPanel {
         nameField.setText(names.randomName(selectedSex()));
         sliders.values().forEach(s -> s.setValue(0));
         tasteSliders.values().forEach(s -> s.setValue(0));
+        quirkBoxes.values().forEach(b -> b.setSelected(false));
         refresh();
     }
 
