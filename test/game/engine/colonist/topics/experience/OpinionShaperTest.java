@@ -192,4 +192,19 @@ class OpinionShaperTest {
         ab.adjustValue(RelationshipType.PLATONIC, 1000);
         assertEquals(100, ab.getValue(RelationshipType.PLATONIC));
     }
+
+    @Test
+    void thePlatonicLabelFollowsTheValueBackDown() {
+        Colonist a = utopian("A"), b = utopian("B");
+        Relationship ab = rel(a, b);
+        rel(b, a);
+        ab.adjustValue(RelationshipType.PLATONIC, -60);
+        assertEquals("Enemies", ab.getType());
+        ab.adjustValue(RelationshipType.PLATONIC, 100); // back to +40: no longer enemies, not yet friends
+        assertEquals("None", ab.getType());
+        ab.adjustValue(RelationshipType.PLATONIC, 20);
+        assertEquals("Friends", ab.getType());
+        ab.adjustValue(RelationshipType.PLATONIC, -15);
+        assertEquals("None", ab.getType());
+    }
 }

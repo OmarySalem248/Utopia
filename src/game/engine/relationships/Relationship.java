@@ -132,6 +132,9 @@ public class Relationship {
         return type;
     }
 
+    /** The label for no particular feeling ("None"), what {@link #getType()} falls back to. */
+    public String baseType() { return type; }
+
     public String getTypeAdv(RelationshipType type){
         return types.get(type);
     }
@@ -157,6 +160,7 @@ public class Relationship {
                 else if (current >= 50) setTypeAdv(t,"Friends");
                 else if (current <= NEMESIS) setTypeAdv(t,"Nemisis");
                 else if (current <= ENEMIES) setTypeAdv(t,"Enemies");
+                else setTypeAdv(t, this.type); // back between the thresholds: no label
                 break;
 
             case FAMILIAL:

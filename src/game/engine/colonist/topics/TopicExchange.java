@@ -21,6 +21,22 @@ public final class TopicExchange {
 
     /** Share of the gap between the two opinions taken off platonic, as a divisor (10%). */
     private static final int OPINION_GAP_DIVISOR = 10;
+    /**
+     * Opinions within {@link #AGREE_WITHIN} of each other: both also gain this much platonic (bonding over a shared
+     * view). TODO author: placeholders. A wider band, or letting small gaps cost nothing, brings back the rush to
+     * best friends (measured in a 14-day run: median platonic 100 by day 14, no arguments).
+     */
+    public static final int AGREEMENT_BONUS = 1;
+    public static final int AGREE_WITHIN = 10;
+
+    /** How far a listener's opinion moves toward a speaker they like: up to this share at platonic 100... TODO author */
+    static final double LIKING_PULL = 0.02;
+    /**
+     * ...plus this much while they haven't settled in (nobody they like at {@link #SETTLED} or more yet) and the
+     * speaker has: a newcomer takes on the established colony's views.
+     */
+    static final double NEWCOMER_PULL = 0.10;
+    static final int SETTLED = 30;
 
     /** A disagreement this wide (or wider) can turn into an argument.  */
     public static final int ARGUMENT_GAP = 80;
@@ -31,9 +47,12 @@ public final class TopicExchange {
 
     /**
      * What came of discussing a topic. {@code opinionGap} is 0 when the listener had no opinion;
-     * {@code platonicLoss} includes the argument's extra loss.
+     * {@code platonicLoss} includes the argument's extra loss, and is negative when they agreed (a gain).
      */
-    public record Result(Subject subject, boolean listenerKnew, int opinionGap, int platonicLoss, boolean argued) {}
+    public record Result(Subject subject, boolean listenerKnew, int opinionGap, int platonicLoss, boolean argued) {
+        /** Whether their opinions were within {@link #AGREE_WITHIN}: they bonded over it. */
+        public boolean agreed() { return listenerKnew && opinionGap <= AGREE_WITHIN; }
+    }
 
     /**
      * The speaker's pick: their active generic topics plus the relationship's, filtered by privacy against
@@ -60,8 +79,10 @@ public final class TopicExchange {
 
     /**
      * Speaker talks to listener about {@code topic}. The listener hears it: a topic they know is reignited
-     * and stalled (and the 10% of the gap between the two opinions comes off both sides' platonic value), one they
-     * don't is added to their memory. Either way it becomes a discussed topic in both relationships.
+     * and stalled, one they don't is added to their memory. If they knew it, 10% of the gap between the two opinions
+     * comes off both sides' platonic value, and opinions within {@link #AGREE_WITHIN} add {@link #AGREEMENT_BONUS}.
+     * The listener's opinion then moves toward the speaker's if they like them ({@link #pull}). Either way it becomes
+     * a discussed topic in both relationships.
      */
     public static Result discuss(Colonist speaker, Colonist listener, Relationship speakerRel,
                                  Relationship listenerRel, Topic topic, long tick) {
@@ -86,6 +107,7 @@ public final class TopicExchange {
         if (heard != null) theirs.stall(subject, tick); // ...and the listener's, if they already knew it
         if (heard == null) heard = listenerRel.getTopics().get(subject);
         boolean knew = heard != null;
+        double pull = pull(speaker, listener, listenerRel);
 
         int gap = 0;
         int loss = 0;
@@ -93,7 +115,7 @@ public final class TopicExchange {
         if (knew) {
             int listenerOpinion = heard.getOpinion();
             gap = Math.abs(speakerOpinion - listenerOpinion);
-            loss = gap / OPINION_GAP_DIVISOR;
+            loss = gap / OPINION_GAP_DIVISOR - (gap <= AGREE_WITHIN ? AGREEMENT_BONUS : 0);
             if (rng.nextDouble() < argumentChance(gap, speaker, listener)) {
                 argued = true;
                 loss += ARGUMENT_PLATONIC_LOSS;
@@ -102,15 +124,18 @@ public final class TopicExchange {
                 digIn(listener, listenerRel, subject, -speakerSide * DIG_IN);
                 speakerOpinion = opinionOf(speaker, speakerRel, subject, speakerOpinion);
             }
-            if (loss > 0) {
+            if (loss != 0) {
                 speakerRel.adjustValue(RelationshipType.PLATONIC, -loss);
                 listenerRel.adjustValue(RelationshipType.PLATONIC, -loss);
             }
+            // Hearing a liked speaker's view moves the listener's a little toward it (not when they've just dug in)
+            if (!argued) digIn(listener, listenerRel, subject, (int) Math.round((speakerOpinion - listenerOpinion) * pull));
         } else {
-            // A newly heard topic gets the listener's own starting view (none for food: they haven't tasted it);
-            // the speaker's view doesn't rub off, and there's no penalty on first hearing
+            // A newly heard topic gets the listener's own starting view (none for food: they haven't tasted it),
+            // moved toward the speaker's as far as the pull goes; there's no penalty on first hearing
+            int own = TopicDefaults.opinion(subject, listener.getId());
             heard = theirs.add(new Topic(subject, topic.getDescription(), TopicDefaults.privacy(subject),
-                    topic.getPleasantness(), TopicDefaults.opinion(subject, listener.getId()),
+                    topic.getPleasantness(), own + (int) Math.round((speakerOpinion - own) * pull),
                     Topic.Source.HEARD.startPotency(), tick), tick);
         }
 
@@ -131,6 +156,27 @@ public final class TopicExchange {
                 + b.getPersonality().getTrait(PersonalityTraits.PATIENCE)) / 2.0;
         double temper = 1 - Math.clamp(patience, -100, 100) / 200.0; // 0.5 (patient) .. 1.5 (impatient)
         return Math.min(1, base * temper);
+    }
+
+    /**
+     * How much of the gap a listener's opinion moves toward the speaker's: {@link #LIKING_PULL} scaled by how much
+     * they like the speaker (none at or below 0), plus {@link #NEWCOMER_PULL} while the listener hasn't settled in
+     * (likes nobody at {@link #SETTLED} or more) and the speaker has: a newcomer takes on the established colony's
+     * views until they've found friends. At the colony's start nobody is settled, so the founders keep their own.
+     */
+    static double pull(Colonist speaker, Colonist listener, Relationship listenerRel) {
+        int liking = Math.clamp(listenerRel.getValue(RelationshipType.PLATONIC), 0, 100);
+        double pull = LIKING_PULL * liking / 100.0;
+        if (!settled(listener) && settled(speaker)) pull += NEWCOMER_PULL;
+        return pull;
+    }
+
+    /** Whether {@code who} likes anyone at {@link #SETTLED} or more. */
+    static boolean settled(Colonist who) {
+        for (Relationship r : who.getRelationships().getAllRelationships()) {
+            if (r.getValue(RelationshipType.PLATONIC) >= SETTLED) return true;
+        }
+        return false;
     }
 
     /** Move {@code who}'s opinion of {@code subject} by {@code delta}, wherever they hold it. */

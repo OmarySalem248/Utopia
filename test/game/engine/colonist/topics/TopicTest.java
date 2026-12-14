@@ -76,7 +76,8 @@ class TopicTest {
 
         assertFalse(r.listenerKnew());
         assertEquals(0, ab.getValue(RelationshipType.PLATONIC));
-        // B has now heard of Park #12: a new topic with the hearing potency and B's own starting view
+        // B has now heard of Park #12: a new topic with the hearing potency and B's own starting view (A is a
+        // stranger and neither has settled in, so A's view doesn't rub off)
         Topic heard = b.getTopics().get(park(12, 0, 0));
         assertNotNull(heard);
         assertEquals(Topic.Source.HEARD.startPotency(), heard.potencyAt(1));
@@ -85,7 +86,7 @@ class TopicTest {
     }
 
     @Test
-    void closeOpinionsCostLittle() {
+    void closeOpinionsBond() {
         Colonist a = utopian("A"), b = utopian("B");
         Relationship ab = rel(a, b), ba = rel(b, a);
         Subject work = Subject.of(TopicCategory.WORK);
@@ -94,7 +95,53 @@ class TopicTest {
 
         TopicExchange.discuss(a, b, ab, ba, a.getTopics().get(work), 1);
 
-        assertEquals(0, ab.getValue(RelationshipType.PLATONIC)); // gap 5: 10% rounds to nothing
+        // Bonding over hating work: gap 5 costs nothing (10% rounds down) and they gain the bonus
+        assertEquals(TopicExchange.AGREEMENT_BONUS, ab.getValue(RelationshipType.PLATONIC));
+        assertEquals(TopicExchange.AGREEMENT_BONUS, ba.getValue(RelationshipType.PLATONIC));
+    }
+
+    @Test
+    void aLikedSpeakersViewRubsOff() {
+        Colonist a = utopian("A"), b = utopian("B");
+        Relationship ab = rel(a, b), ba = rel(b, a);
+        Subject work = Subject.of(TopicCategory.WORK);
+        a.getTopics().add(topic(work, 100, 50, 0), 0);
+        b.getTopics().add(topic(work, 0, 50, 0), 0);
+        ba.setValue(RelationshipType.PLATONIC, 100); // B adores A (and so is settled): LIKING_PULL of the gap
+
+        TopicExchange.discuss(a, b, ab, ba, a.getTopics().get(work), 1);
+        assertEquals((int) Math.round(100 * TopicExchange.LIKING_PULL), b.getTopics().get(work).getOpinion());
+        assertEquals(100, a.getTopics().get(work).getOpinion(), "the speaker's view doesn't move");
+    }
+
+    @Test
+    void someoneDislikedDoesNotPersuadeASettledUtopian() {
+        Colonist a = utopian("A"), b = utopian("B"), friend = utopian("F");
+        Relationship ab = rel(a, b), ba = rel(b, a);
+        rel(b, friend).setValue(RelationshipType.PLATONIC, 50); // B has settled in
+        Subject work = Subject.of(TopicCategory.WORK);
+        a.getTopics().add(topic(work, 60, 50, 0), 0);
+        b.getTopics().add(topic(work, 0, 50, 0), 0);
+        ba.setValue(RelationshipType.PLATONIC, -40);
+
+        TopicExchange.discuss(a, b, ab, ba, a.getTopics().get(work), 1);
+        assertEquals(0, b.getTopics().get(work).getOpinion());
+    }
+
+    @Test
+    void aNewcomerTakesOnASettledUtopiansViewsEvenAsStrangers() {
+        Colonist a = utopian("A"), b = utopian("B"), friend = utopian("F");
+        Relationship ab = rel(a, b), ba = rel(b, a);
+        Subject work = Subject.of(TopicCategory.WORK);
+        a.getTopics().add(topic(work, -100, 50, 0), 0);
+        b.getTopics().add(topic(work, 0, 50, 0), 0);
+
+        TopicExchange.discuss(a, b, ab, ba, a.getTopics().get(work), 1);
+        assertEquals(0, b.getTopics().get(work).getOpinion(), "neither has settled in: founders keep their views");
+
+        rel(a, friend).setValue(RelationshipType.PLATONIC, 50); // A has settled in; B, a stranger to all, hasn't
+        TopicExchange.discuss(a, b, ab, ba, a.getTopics().get(work), 2);
+        assertEquals(-10, b.getTopics().get(work).getOpinion());
     }
 
     @Test

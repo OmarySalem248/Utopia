@@ -45,12 +45,16 @@ public abstract class InteractAction  extends MacroAction {
 
     /** Notable timeline entries for each side whose view of the other changed during this interaction. */
     public void recordRelationshipChanges(ActionManager am) {
-        if (!Objects.equals(rel1.getType(), typeBefore1)) {
-            am.record(Importance.NOTABLE, Category.SOCIAL, c1, "now sees " + c2.getName() + " as " + rel1.getType());
-        }
-        if (!Objects.equals(rel2.getType(), typeBefore2)) {
-            am.record(Importance.NOTABLE, Category.SOCIAL, c2, "now sees " + c1.getName() + " as " + rel2.getType());
-        }
+        if (!Objects.equals(rel1.getType(), typeBefore1)) am.record(Importance.NOTABLE, Category.SOCIAL, c1, seesText(rel1, typeBefore1));
+        if (!Objects.equals(rel2.getType(), typeBefore2)) am.record(Importance.NOTABLE, Category.SOCIAL, c2, seesText(rel2, typeBefore2));
+    }
+
+    /** "now sees B as Friends", or "no longer sees B as Enemies" when the label has gone. */
+    private static String seesText(Relationship rel, String before) {
+        String now = rel.getType();
+        return Objects.equals(now, rel.baseType())
+                ? "no longer sees " + rel.getOtherName() + " as " + before
+                : "now sees " + rel.getOtherName() + " as " + now;
     }
 
     private static final Object CLAIM_LOCK = new Object();
