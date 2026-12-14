@@ -4,6 +4,8 @@ import game.engine.Game;
 import game.engine.buildings.misc.Utopilab;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.ColonistAvatar;
+import game.engine.colonist.ColonistTaste;
+import game.engine.inventory.items.consumable.food.Flavour;
 import game.engine.colonist.UtopianDesign;
 import game.engine.colonist.personality.PersonalityTraits;
 import game.engine.economy.Treasury;
@@ -92,7 +94,10 @@ class UtopilabTest {
         Game game = new Game();
         Utopilab lab = placeLab(game);
         int before = game.getColony().getPopulation();
-        UtopianDesign d = design(PersonalityTraits.FRIENDLINESS, 80, PersonalityTraits.PATIENCE, -20);
+        UtopianDesign base = design(PersonalityTraits.FRIENDLINESS, 80, PersonalityTraits.PATIENCE, -20);
+        ColonistTaste sweetTooth = new ColonistTaste(Map.of(Flavour.SWEETNESS, 90, Flavour.BITTERNESS, -60));
+        UtopianDesign d = new UtopianDesign("Vera", 'F', 'B', base.getTraits(), sweetTooth);
+        assertEquals(base.totalPrice(), d.totalPrice(), "tastes are free");
 
         assertTrue(lab.getFreeTube().start(d, game.getEventBus(), game.getClock().getTick()));
         assertNull(lab.getFreeTube(), "the only tube is in use");
@@ -110,6 +115,8 @@ class UtopilabTest {
         ColonistAvatar avatar = game.getMap().getAvatars().stream()
                 .filter(a -> a.getColonist() == vera).findFirst().orElseThrow();
         assertNotNull(avatar.getActionManager());
+        assertEquals(90, avatar.getActionManager().getTaste().like(Flavour.SWEETNESS));
+        assertEquals(-60, avatar.getActionManager().getTaste().like(Flavour.BITTERNESS));
         assertNotNull(lab.getFreeTube(), "tube is free again");
     }
 

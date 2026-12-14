@@ -29,9 +29,19 @@ public final class TopicMemory {
 
     private record Expiry(long tick, Ref ref) {}
 
+    /** Whose topics these are (the Utopian's id; for a relationship, its owner's): shapes new opinions. -1 = nobody. */
+    private final int ownerId;
+
     private final Map<Ref, Topic> topics = new HashMap<>();
     private final Map<Ref, Topic> active = new HashMap<>();
     private final PriorityQueue<Expiry> expiries = new PriorityQueue<>((a, b) -> Long.compare(a.tick, b.tick));
+
+    public TopicMemory(int ownerId) { this.ownerId = ownerId; }
+
+    /** A memory belonging to nobody in particular (tests): new opinions get no personal leaning. */
+    public TopicMemory() { this(-1); }
+
+    public int getOwnerId() { return ownerId; }
 
     public synchronized Topic get(Ref ref) { return topics.get(ref); }
     public Topic get(Subject subject) { return get(subject.ref()); }
@@ -79,7 +89,18 @@ public final class TopicMemory {
     public synchronized Topic experience(Subject subject, Topic.Source source, long tick) {
         Topic known = reignite(subject, source, tick);
         if (known != null) return known;
-        return add(TopicDefaults.create(subject, source.startPotency(), tick), tick);
+        return add(TopicDefaults.create(subject, ownerId, source.startPotency(), tick), tick);
+    }
+
+    /**
+     * Change the opinion on {@code ref}, if there is a topic on it. Only through
+     * {@code OpinionShaper} (experiences) and conversations, so every opinion change has a reason.
+     * @return the topic, or null
+     */
+    public synchronized Topic adjustOpinion(Ref ref, int delta) {
+        Topic topic = topics.get(ref);
+        if (topic != null && delta != 0) topic.adjustOpinion(delta);
+        return topic;
     }
 
     /** Topics with potency above 0 at {@code tick} that pass {@code filter}; only the active ones are looked at. */

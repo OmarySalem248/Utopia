@@ -59,6 +59,15 @@ public final class Ref {
     @Override
     public int hashCode() { return Objects.hash(kind, id, key, category); }
 
+    /** Like hashCode, but the same in every run (enum hash codes are not), for seeding per-Utopian quirks. */
+    public long stableHash() {
+        long h = kind.ordinal();
+        h = h * 1_000_003L + id;
+        h = h * 1_000_003L + (key == null ? 0 : key.hashCode());
+        h = h * 1_000_003L + (category == null ? -1 : category.ordinal());
+        return h;
+    }
+
     @Override
     public String toString() {
         return switch (kind) {

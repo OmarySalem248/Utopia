@@ -7,7 +7,14 @@ import game.engine.inventory.items.consumable.Consumable;
 
 import java.util.Map;
 
-public class Muffin extends Item implements Consumable, PreparableCafe {
+public class Muffin extends Item implements Consumable, PreparableCafe, Flavoured {
+
+    // TODO author: placeholder flavours
+    private static final FlavourProfile FLAVOUR = FlavourProfile.of(Map.of(Flavour.SWEETNESS, 70));
+
+    @Override
+    public FlavourProfile flavour() { return FLAVOUR; }
+
     public Muffin() {
         super("Muffin", 1, ItemType.FOOD);
     }

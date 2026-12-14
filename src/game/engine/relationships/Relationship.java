@@ -25,6 +25,7 @@ public class Relationship {
     private EnumMap<RelationshipType, String> types;
 
     public Relationship(Colonist me,Colonist other, String type) {
+        this.topics = new TopicMemory(me.getId());
         this.other = other;
         this.type = type;
         this.values = new EnumMap<>(RelationshipType.class);
@@ -66,7 +67,7 @@ public class Relationship {
 
     // ----- Topics (docs/TOPICS_SYSTEM.md) -----
     // Topics specific to this relationship, and every generic topic the pair has discussed.
-    private final TopicMemory topics = new TopicMemory();
+    private final TopicMemory topics; // the owner's, for their opinions
     private final Set<Ref> discussed = new HashSet<>();
 
     public TopicMemory getTopics() { return topics; }
@@ -128,8 +129,7 @@ public class Relationship {
     }
 
     public void adjustValue(RelationshipType type, int delta) {
-        int current = values.get(type);
-        current += delta;
+        int current = Math.clamp((long) values.get(type) + delta, -100, 100);
         values.put(type, current);
         RelationshipType t;
 
@@ -138,8 +138,8 @@ public class Relationship {
                 t = RelationshipType.PLATONIC;
                 if (current >= 80) setTypeAdv(t,"Best Friends");
                 else if (current >= 50) setTypeAdv(t,"Friends");
-                else if (current <= -50) setTypeAdv(t,"Enemies");
                 else if (current <= -80) setTypeAdv(t,"Nemisis");
+                else if (current <= -50) setTypeAdv(t,"Enemies");
                 break;
 
             case FAMILIAL:

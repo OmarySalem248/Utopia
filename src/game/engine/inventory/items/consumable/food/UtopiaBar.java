@@ -5,7 +5,16 @@ import game.engine.inventory.items.consumable.Consumable;
 import game.engine.inventory.items.Item;
 import game.engine.inventory.items.ItemType;
 
-public class UtopiaBar extends Item implements Consumable {
+import java.util.Map;
+
+public class UtopiaBar extends Item implements Consumable, Flavoured {
+
+    // TODO author: placeholder flavours
+    private static final FlavourProfile FLAVOUR = FlavourProfile.of(Map.of(Flavour.SWEETNESS, 40, Flavour.SAVOURINESS, 40));
+
+    @Override
+    public FlavourProfile flavour() { return FLAVOUR; }
+
     public UtopiaBar() {
         super("UtopiaBar", 2, ItemType.FOOD);
     }

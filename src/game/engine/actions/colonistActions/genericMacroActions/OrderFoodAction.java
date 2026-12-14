@@ -12,6 +12,9 @@ import game.engine.event.timeline.Category;
 import game.engine.inventory.items.Item;
 import game.engine.inventory.items.consumable.Consumable;
 import game.engine.map.tiles.Tile;
+import game.engine.map.tiles.BuildingSnapshot;
+import game.engine.colonist.mind.Ref;
+import game.engine.colonist.topics.Experience;
 
 /**
  * Ordering food at the restaurant the customer is standing in:
@@ -132,6 +135,10 @@ public class OrderFoodAction extends MacroAction {
     @Override
     public void setComplete(boolean complete) {
         if (complete && order != null && !served) order.cancel();
+        if (complete && !getComplete()) {
+            BuildingSnapshot venue = colonistam.getMemoryMap().getBuildingSnap(Ref.building(restaurant.getId()));
+            if (venue != null) colonistam.experience(new Experience.OrderOutcome(venue, served));
+        }
         super.setComplete(complete);
     }
 }

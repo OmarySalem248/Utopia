@@ -2,6 +2,7 @@ package game.engine.colonist.topics;
 
 import game.engine.colonist.Colonist;
 import game.engine.colonist.mind.Ref;
+import game.engine.colonist.personality.PersonalityTraits;
 import game.engine.relationships.Relationship;
 import game.engine.relationships.RelationshipType;
 
@@ -9,6 +10,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
 
@@ -20,8 +22,18 @@ public final class TopicExchange {
     /** Share of the gap between the two opinions taken off platonic, as a divisor (10%). */
     private static final int OPINION_GAP_DIVISOR = 10;
 
-    /** What came of discussing a topic. {@code opinionGap} is 0 when the listener had no opinion. */
-    public record Result(Subject subject, boolean listenerKnew, int opinionGap, int platonicLoss) {}
+    /** A disagreement this wide (or wider) can turn into an argument. TODO author: placeholder */
+    public static final int ARGUMENT_GAP = 80;
+    /** Extra platonic each side loses in an argument. TODO author: placeholder */
+    public static final int ARGUMENT_PLATONIC_LOSS = 5;
+    /** How far each side digs in (opinion moves further toward their own side) in an argument. TODO author: placeholder */
+    public static final int DIG_IN = 3;
+
+    /**
+     * What came of discussing a topic. {@code opinionGap} is 0 when the listener had no opinion;
+     * {@code platonicLoss} includes the argument's extra loss.
+     */
+    public record Result(Subject subject, boolean listenerKnew, int opinionGap, int platonicLoss, boolean argued) {}
 
     /**
      * The speaker's pick: their active generic topics plus the relationship's, filtered by privacy against
@@ -52,6 +64,16 @@ public final class TopicExchange {
      */
     public static Result discuss(Colonist speaker, Colonist listener, Relationship speakerRel,
                                  Relationship listenerRel, Topic topic, long tick) {
+        return discuss(speaker, listener, speakerRel, listenerRel, topic, tick, ThreadLocalRandom.current());
+    }
+
+    /**
+     * As {@link #discuss(Colonist, Colonist, Relationship, Relationship, Topic, long)}, and when both knew the
+     * topic and disagree by {@link #ARGUMENT_GAP} or more, it can turn into an argument (see {@link #argumentChance}):
+     * both lose another {@link #ARGUMENT_PLATONIC_LOSS} platonic and dig in by {@link #DIG_IN}.
+     */
+    public static Result discuss(Colonist speaker, Colonist listener, Relationship speakerRel,
+                                 Relationship listenerRel, Topic topic, long tick, RandomGenerator rng) {
         Subject subject = topic.getSubject();
         int speakerOpinion = opinionOf(speaker, speakerRel, subject, topic.getOpinion());
 
@@ -66,23 +88,75 @@ public final class TopicExchange {
 
         int gap = 0;
         int loss = 0;
+        boolean argued = false;
         if (knew) {
-            gap = Math.abs(speakerOpinion - heard.getOpinion());
+            int listenerOpinion = heard.getOpinion();
+            gap = Math.abs(speakerOpinion - listenerOpinion);
             loss = gap / OPINION_GAP_DIVISOR;
+            if (rng.nextDouble() < argumentChance(gap, speaker, listener)) {
+                argued = true;
+                loss += ARGUMENT_PLATONIC_LOSS;
+                int speakerSide = speakerOpinion >= listenerOpinion ? 1 : -1;
+                digIn(speaker, speakerRel, subject, speakerSide * DIG_IN);
+                digIn(listener, listenerRel, subject, -speakerSide * DIG_IN);
+                speakerOpinion = opinionOf(speaker, speakerRel, subject, speakerOpinion);
+            }
             if (loss > 0) {
                 speakerRel.adjustValue(RelationshipType.PLATONIC, -loss);
                 listenerRel.adjustValue(RelationshipType.PLATONIC, -loss);
             }
         } else {
-            // TODO author: a newly heard topic starts with no opinion (0); the speaker's view doesn't rub off yet
+            // A newly heard topic gets the listener's own starting view (none for food: they haven't tasted it);
+            // the speaker's view doesn't rub off, and there's no penalty on first hearing
             heard = theirs.add(new Topic(subject, topic.getDescription(), TopicDefaults.privacy(subject),
-                    topic.getPleasantness(), 0, Topic.Source.HEARD.startPotency(), tick), tick);
+                    topic.getPleasantness(), TopicDefaults.opinion(subject, listener.getId()),
+                    Topic.Source.HEARD.startPotency(), tick), tick);
         }
 
         speakerRel.recordDiscussion(subject, topic.getDescription(), topic.getPleasantness(), speakerOpinion, tick);
-        int listenerOpinion = heard != null ? heard.getOpinion() : 0;
+        int listenerOpinion = opinionOf(listener, listenerRel, subject, 0);
         listenerRel.recordDiscussion(subject, topic.getDescription(), topic.getPleasantness(), listenerOpinion, tick);
-        return new Result(subject, knew, gap, loss);
+        return new Result(subject, knew, gap, loss, argued);
+    }
+
+    /**
+     * Chance a disagreement of {@code gap} turns into an argument: 0 below {@link #ARGUMENT_GAP}, rising to 1 at
+     * the widest gap (200), scaled by how impatient the two are (average PATIENCE -100: x1.5, 100: x0.5).
+     */
+    public static double argumentChance(int gap, Colonist a, Colonist b) {
+        if (gap < ARGUMENT_GAP) return 0;
+        double base = (gap - ARGUMENT_GAP) / (200.0 - ARGUMENT_GAP);
+        double patience = (a.getPersonality().getTrait(PersonalityTraits.PATIENCE)
+                + b.getPersonality().getTrait(PersonalityTraits.PATIENCE)) / 2.0;
+        double temper = 1 - Math.clamp(patience, -100, 100) / 200.0; // 0.5 (patient) .. 1.5 (impatient)
+        return Math.min(1, base * temper);
+    }
+
+    /** Move {@code who}'s opinion of {@code subject} by {@code delta}, wherever they hold it. */
+    private static void digIn(Colonist who, Relationship rel, Subject subject, int delta) {
+        if (who.getTopics().adjustOpinion(subject.ref(), delta) == null) rel.getTopics().adjustOpinion(subject.ref(), delta);
+    }
+
+    /**
+     * The topic {@code speaker} and {@code listener} disagree on most: among the speaker's active topics (their
+     * own and the relationship's) that the listener also has an opinion on, the widest gap. Null if none.
+     */
+    public static Topic mostDisagreed(Colonist speaker, Colonist listener, Relationship speakerRel,
+                                      Relationship listenerRel, long tick) {
+        Topic best = null;
+        int bestGap = -1;
+        List<Topic> candidates = new ArrayList<>(speaker.getTopics().activeTopics(tick, t -> true));
+        candidates.addAll(speakerRel.getTopics().activeTopics(tick, t -> true));
+        for (Topic t : candidates) {
+            Subject s = t.getSubject();
+            if (s.kind() == Ref.Kind.FEATURE) continue; // flirting material, not an opinion
+            Topic theirs = listener.getTopics().get(s);
+            if (theirs == null) theirs = listenerRel.getTopics().get(s);
+            if (theirs == null) continue;
+            int gap = Math.abs(opinionOf(speaker, speakerRel, s, t.getOpinion()) - theirs.getOpinion());
+            if (gap > bestGap) { bestGap = gap; best = t; }
+        }
+        return best;
     }
 
     /** The Utopian's own opinion of the subject: their generic topic, else the relationship's copy, else {@code fallback}. */

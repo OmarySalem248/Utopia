@@ -15,6 +15,7 @@ import game.engine.event.GameEventType;
 import game.engine.actions.colonistActions.genericMacroActions.RecreationAction;
 import game.engine.actions.interactions.ChitChatAction;
 import game.engine.actions.interactions.CoworkerInteract;
+import game.engine.actions.interactions.ArgueAction;
 import game.engine.actions.interactions.FlirtAction;
 import game.engine.actions.interactions.InteractAction;
 import game.engine.colonist.memory.search.SearchResult;
@@ -44,9 +45,8 @@ import game.engine.colonist.desires.DesireSet;
 import game.engine.colonist.desires.NoticeTrigger;
 import game.engine.colonist.desires.Noticer;
 import game.engine.colonist.desires.NoticerRegistry;
-import game.engine.colonist.topics.Subject;
-import game.engine.colonist.topics.Topic;
-import game.engine.colonist.topics.TopicCategory;
+import game.engine.colonist.topics.Experience;
+import game.engine.colonist.topics.OpinionShaper;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -86,6 +86,8 @@ public class ActionManager {
     /** The action going after a desire right now, or null. */
     private MacroAction desireAction = null;
     /** Triggers fired since the last tick, possibly from other threads (wallet), handled on ours. */
+    private final List<Experience> pendingExperiences = new ArrayList<>();
+    private volatile ColonistTaste taste = ColonistTaste.random(ThreadLocalRandom.current());
     private final Set<NoticeTrigger> pendingTriggers = EnumSet.noneOf(NoticeTrigger.class);
     private final Set<BuildingType> newlyRemembered = EnumSet.noneOf(BuildingType.class);
     private boolean wasAtHome = false;
@@ -112,14 +114,39 @@ public class ActionManager {
         this.handfull = (100 - colonist.getAge())*2;
         memoryMap.setOnBuildingRemembered(snap -> {
             // Seeing a building for the first time (or a new one where another stood) gives a topic
-            memory.getTopics().experience(Subject.of(snap), Topic.Source.SAW, snap.getFirstObservedTick());
+            experience(new Experience.Saw(snap));
             synchronized (pendingTriggers) {
                 newlyRemembered.add(snap.type());
                 pendingTriggers.add(NoticeTrigger.BUILDING_REMEMBERED);
             }
         });
         colonist.getWallet().setOnChange(() -> notice(NoticeTrigger.WALLET_CHANGED));
+        colonist.setOnWorkHour(paid -> experience(new Experience.WorkedHour(paid)));
     }
+
+    /**
+     * Something happened that can give this Utopian a topic or change their mind about one. Safe from any
+     * thread: it is applied by {@link OpinionShaper} at the start of their next tick, on their own thread.
+     * Every opinion change from experience goes through here.
+     */
+    public void experience(Experience experience) {
+        synchronized (pendingExperiences) { pendingExperiences.add(experience); }
+    }
+
+    private void processExperiences(long tick) {
+        List<Experience> batch;
+        synchronized (pendingExperiences) {
+            if (pendingExperiences.isEmpty()) return;
+            batch = new ArrayList<>(pendingExperiences);
+            pendingExperiences.clear();
+        }
+        for (Experience e : batch) {
+            OpinionShaper.react(e, memory.getTopics(), taste, colonist.getPersonality(), tick);
+        }
+    }
+
+    public ColonistTaste getTaste() { return taste; }
+    public void setTaste(ColonistTaste taste) { this.taste = taste == null ? ColonistTaste.neutral() : taste; }
 
     /** Fire a notice trigger; handled at the start of this colonist's next tick, on their own thread. */
     public void notice(NoticeTrigger trigger) {
@@ -180,6 +207,7 @@ public class ActionManager {
         this.mentaltime = time;
         memory.updateTime(mentaltime);
         processNotices(time);
+        processExperiences(time.tick());
 
         // Work reminder due (e.g. plants need tending again) — back to work, even if asleep:
         // SleepAction wakes a colonist with work to do once they're rested enough.
@@ -342,7 +370,7 @@ public class ActionManager {
                 && !queue.isQueued(WorkAction.class) && !workDone) {
 
             queueWorkAction();
-            memory.getTopics().experience(Subject.of(TopicCategory.WORK), Topic.Source.DID, time.tick());
+            experience(new Experience.StartedWork());
 
         }
 
@@ -484,9 +512,11 @@ public class ActionManager {
                 // Both in their shared workplace: talk shop instead of small talk
                 boolean coworkers = here != null && colonist.getAssignedBuilding() == here
                         && them.getAssignedBuilding() == here;
-                // Attracted and single: sometimes a flirt instead
+                // Attracted and single: sometimes a flirt instead; disliking them: sometimes an argument
                 InteractAction chat = FlirtAction.wantsToFlirt(colonist, them, ThreadLocalRandom.current())
                         ? new FlirtAction(colonist, them)
+                        : ArgueAction.wantsToArgue(colonist, them, ThreadLocalRandom.current())
+                        ? new ArgueAction(colonist, them)
                         : coworkers
                         ? new CoworkerInteract(colonist, them)
                         : new ChitChatAction(colonist, them);

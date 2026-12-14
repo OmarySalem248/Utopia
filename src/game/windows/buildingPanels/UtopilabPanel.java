@@ -4,8 +4,10 @@ import game.engine.Game;
 import game.engine.buildings.misc.GrowthTube;
 import game.engine.buildings.misc.Utopilab;
 import game.engine.colonist.ColonistGen;
+import game.engine.colonist.ColonistTaste;
 import game.engine.colonist.UtopianDesign;
 import game.engine.colonist.personality.PersonalityTraits;
+import game.engine.inventory.items.consumable.food.Flavour;
 
 import javax.swing.*;
 import java.awt.*;
@@ -31,6 +33,7 @@ public class UtopilabPanel extends BuildingStatPanel {
     private JComboBox<String> sexualityBox;
     private Map<PersonalityTraits, JSlider> sliders;
     private Map<PersonalityTraits, JLabel> values;
+    private Map<Flavour, JSlider> tasteSliders;
     private JLabel pointsLabel;
     private JLabel priceLabel;
     private JLabel creditsLabel;
@@ -58,6 +61,10 @@ public class UtopilabPanel extends BuildingStatPanel {
         sliders = new EnumMap<>(PersonalityTraits.class);
         values = new EnumMap<>(PersonalityTraits.class);
         for (PersonalityTraits t : PersonalityTraits.values()) add(traitRow(t));
+
+        addSection("Tastes (free: how much they like each flavour)");
+        tasteSliders = new EnumMap<>(Flavour.class);
+        for (Flavour f : Flavour.values()) add(tasteRow(f));
 
         addSection("Cost");
         pointsLabel = makeRow("");
@@ -134,6 +141,22 @@ public class UtopilabPanel extends BuildingStatPanel {
         return row;
     }
 
+    private JPanel tasteRow(Flavour flavour) {
+        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        row.setOpaque(false);
+        row.setAlignmentX(LEFT_ALIGNMENT);
+        JLabel name = makeRow(String.format("  %-12s", flavour.name().charAt(0) + flavour.name().substring(1).toLowerCase()));
+        JSlider slider = new JSlider(ColonistTaste.MIN, ColonistTaste.MAX, 0);
+        JLabel value = makeRow("   0");
+        slider.addChangeListener(e -> value.setText(String.format("%4d", slider.getValue())));
+        tasteSliders.put(flavour, slider);
+        row.add(name);
+        row.add(slider);
+        row.add(value);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
+        return row;
+    }
+
     /** Keeps the design within the lab's point cap: a slider can't go past what's left. */
     private void onSlider(PersonalityTraits trait) {
         int over = design().pointsUsed() - lab.getPointCap();
@@ -151,8 +174,10 @@ public class UtopilabPanel extends BuildingStatPanel {
     private UtopianDesign design() {
         Map<PersonalityTraits, Integer> traits = new EnumMap<>(PersonalityTraits.class);
         sliders.forEach((t, s) -> traits.put(t, s.getValue()));
+        Map<Flavour, Integer> likes = new EnumMap<>(Flavour.class);
+        tasteSliders.forEach((f, s) -> likes.put(f, s.getValue()));
         return new UtopianDesign(nameField.getText().trim(), selectedSex(),
-                SEXUALITY_CODES[sexualityBox.getSelectedIndex()], traits);
+                SEXUALITY_CODES[sexualityBox.getSelectedIndex()], traits, new ColonistTaste(likes));
     }
 
     /** Why Create is off right now, or null if it can go ahead. */
@@ -173,6 +198,7 @@ public class UtopilabPanel extends BuildingStatPanel {
         tube.start(d, game.getEventBus(), game.getClock().getTick());
         nameField.setText(names.randomName(selectedSex()));
         sliders.values().forEach(s -> s.setValue(0));
+        tasteSliders.values().forEach(s -> s.setValue(0));
         refresh();
     }
 

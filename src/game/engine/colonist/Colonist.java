@@ -95,7 +95,7 @@ public class Colonist {
 
     // Generic topics (docs/TOPICS_SYSTEM.md). Kept here beside relationships because interactions only
     // hold the two Colonists; the Utopian's own code reaches them through ColonistMemory.getTopics().
-    private final TopicMemory topics = new TopicMemory();
+    private TopicMemory topics; // set in each constructor, once the id is known
     public TopicMemory getTopics() { return topics; }
 
     private PersonalityFactory personalityFactory;
@@ -157,8 +157,22 @@ public class Colonist {
 
     // Changed by Payroll on the clock thread before colonists tick; read on the colonist's own thread
     public synchronized int getUnpaidHours() { return unpaidHours; }
-    public synchronized void recordUnpaidHour() { unpaidHours++; }
-    public synchronized void recordPaidHour() { unpaidHours = Math.max(0, unpaidHours - 1); }
+    public void recordUnpaidHour() {
+        synchronized (this) { unpaidHours++; }
+        workHourDone(false);
+    }
+    public void recordPaidHour() {
+        synchronized (this) { unpaidHours = Math.max(0, unpaidHours - 1); }
+        workHourDone(true);
+    }
+
+    /** Told of every worked hour (true = paid), off the colonist's thread: the ActionManager queues an experience. */
+    private volatile java.util.function.Consumer<Boolean> onWorkHour;
+    public void setOnWorkHour(java.util.function.Consumer<Boolean> listener) { this.onWorkHour = listener; }
+    private void workHourDone(boolean paid) {
+        var listener = onWorkHour;
+        if (listener != null) listener.accept(paid);
+    }
 
     /** Gone unpaid too long: quits at the end of their shift. */
     public boolean wantsToQuit() {
@@ -189,6 +203,7 @@ public class Colonist {
         this.isMarried = false;
         Random id = new Random();
         this.id = ID_GENERATOR.incrementAndGet();
+        this.topics = new TopicMemory(this.id);
         this.socialBattery = getMaxSocialBattery();
     }
     public Colonist(Colony colony,String name,char sex) {
@@ -210,6 +225,7 @@ public class Colonist {
         this.isMarried = false;
         Random id = new Random();
         this.id = ID_GENERATOR.incrementAndGet();
+        this.topics = new TopicMemory(this.id);
         this.socialBattery = getMaxSocialBattery();
     }
 

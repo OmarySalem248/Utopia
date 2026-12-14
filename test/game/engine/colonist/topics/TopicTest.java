@@ -52,15 +52,17 @@ class TopicTest {
     void lovingAndHatingTheSameParkCostsPlatonicValue() {
         Colonist a = utopian("A"), b = utopian("B");
         Relationship ab = rel(a, b), ba = rel(b, a);
-        a.getTopics().add(topic(park(12, 4, 0), 100, 50, 0), 0);
-        b.getTopics().add(topic(park(12, 9, 0), -100, 10, 0), 0);
+        // Below the argument gap, so only the 10% applies
+        a.getTopics().add(topic(park(12, 4, 0), 40, 50, 0), 0);
+        b.getTopics().add(topic(park(12, 9, 0), -30, 10, 0), 0);
 
         TopicExchange.Result r = TopicExchange.discuss(a, b, ab, ba, a.getTopics().get(park(12, 0, 0)), 1);
 
         assertTrue(r.listenerKnew());
-        assertEquals(200, r.opinionGap());
-        assertEquals(-20, ab.getValue(RelationshipType.PLATONIC)); // 10% of the gap
-        assertEquals(-20, ba.getValue(RelationshipType.PLATONIC));
+        assertFalse(r.argued());
+        assertEquals(70, r.opinionGap());
+        assertEquals(-7, ab.getValue(RelationshipType.PLATONIC)); // 10% of the gap
+        assertEquals(-7, ba.getValue(RelationshipType.PLATONIC));
     }
 
     @Test
@@ -74,11 +76,11 @@ class TopicTest {
 
         assertFalse(r.listenerKnew());
         assertEquals(0, ab.getValue(RelationshipType.PLATONIC));
-        // B has now heard of Park #12: a new topic with the hearing potency and no opinion
+        // B has now heard of Park #12: a new topic with the hearing potency and B's own starting view
         Topic heard = b.getTopics().get(park(12, 0, 0));
         assertNotNull(heard);
         assertEquals(Topic.Source.HEARD.startPotency(), heard.potencyAt(1));
-        assertEquals(0, heard.getOpinion());
+        assertEquals(TopicDefaults.opinion(park(12, 0, 0), b.getId()), heard.getOpinion());
         assertEquals(80, heard.getPleasantness()); // universal: carried over from the speaker's topic
     }
 
@@ -198,8 +200,12 @@ class TopicTest {
         while (!chat.tick()) ticks++;
 
         assertEquals(200, chat.getTopicResult().opinionGap());
-        // ChitChat's +1 a tick, less the 20 for disagreeing
-        assertEquals(ticks + 1 - 20, a.getRelationships().get(b).getValue(RelationshipType.PLATONIC));
+        // As far apart as can be (and average patience): it always turns into an argument
+        assertTrue(chat.getTopicResult().argued());
+        // ChitChat's +1 a tick, less the 20 for disagreeing and 5 for arguing
+        assertEquals(ticks + 1 - 20 - TopicExchange.ARGUMENT_PLATONIC_LOSS,
+                a.getRelationships().get(b).getValue(RelationshipType.PLATONIC));
+        assertTrue(chat.timelineText().startsWith("argued with B"));
         assertTrue(chat.timelineText().endsWith("about Park"));
     }
 

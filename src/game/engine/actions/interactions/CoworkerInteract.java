@@ -26,7 +26,7 @@ public class CoworkerInteract extends InteractAction {
     protected void onTick() {}
 
     @Override
-    public String timelineText() { return "talked shop with " + c2.getName() + aboutTopic(); }
+    public String timelineText() { return (argued() ? "argued with " : "talked shop with ") + c2.getName() + aboutTopic(); }
 
     @Override
     protected boolean usesTopics() { return true; }

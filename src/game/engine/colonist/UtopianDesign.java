@@ -6,7 +6,7 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * A utopian designed by the player in the Utopilab: name, sex, sexuality and personality traits, plus
+ * A utopian designed by the player in the Utopilab: name, sex, sexuality, personality traits and taste, plus
  * the creator-point rules that price it. Traits start at 0. The first {@link #FREE_POINTS} positive
  * points are free (none for now), every point a trait goes below 0 gives one point back, and any point past that is
  * bought with credits at a price that rises every {@link #PRICE_STEP_POINTS} points.
@@ -33,8 +33,16 @@ public class UtopianDesign {
     private final char sex;
     private final char sexuality;
     private final EnumMap<PersonalityTraits, Integer> traits = new EnumMap<>(PersonalityTraits.class);
+    /** Food likes: free, they cost no points. */
+    private final ColonistTaste taste;
 
     public UtopianDesign(String name, char sex, char sexuality, Map<PersonalityTraits, Integer> traits) {
+        this(name, sex, sexuality, traits, ColonistTaste.neutral());
+    }
+
+    public UtopianDesign(String name, char sex, char sexuality, Map<PersonalityTraits, Integer> traits,
+                         ColonistTaste taste) {
+        this.taste = taste == null ? ColonistTaste.neutral() : taste;
         this.name = name;
         this.sex = sex;
         this.sexuality = sexuality;
@@ -47,6 +55,7 @@ public class UtopianDesign {
     public char getSex() { return sex; }
     public char getSexuality() { return sexuality; }
     public Map<PersonalityTraits, Integer> getTraits() { return new EnumMap<>(traits); }
+    public ColonistTaste getTaste() { return taste; }
 
     /** Sum of the positive trait values. */
     public int pointsUsed() {

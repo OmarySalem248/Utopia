@@ -99,11 +99,13 @@ public class Game {
         return colony;
     }
 
-    public void addColonist(Colonist c, Tile starting){
+    public ActionManager addColonist(Colonist c, Tile starting){
         colony.addColonist(c);
         ColonistAvatar avatar = new ColonistAvatar(c, starting);
-        avatar.setActionManager(new ActionManager(avatar, starting, eventBus));
+        ActionManager am = new ActionManager(avatar, starting, eventBus);
+        avatar.setActionManager(am);
         map.addAvatar(avatar);
+        return am;
     }
 
     /** A home with room for one more, or null. */
@@ -126,7 +128,7 @@ public class Game {
         if (lab.getCoords().isEmpty()) return false;
 
         Colonist c = new ColonistGen(colony).fromDesign(ready.design());
-        addColonist(c, lab.getCoords().getFirst());
+        addColonist(c, lab.getCoords().getFirst()).setTaste(ready.design().getTaste());
         colony.initializeRelationships();
         if (home != null) home.addResident(c);
         colony.setStatus("The colony welcomes " + c.getName());

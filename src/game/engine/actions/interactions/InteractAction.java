@@ -104,6 +104,9 @@ public abstract class InteractAction  extends MacroAction {
     protected long currentTick() { return startTick + ticksElapsed; }
     public TopicExchange.Result getTopicResult() { return topicResult; }
 
+    /** Whether talking about the topic turned into an argument. */
+    protected boolean argued() { return topicResult != null && topicResult.argued(); }
+
     /** " about <topic>" for timeline text, or "" with no topic. */
     protected String aboutTopic() {
         return topic == null ? "" : " about " + topic.getDescription();

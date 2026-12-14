@@ -20,6 +20,7 @@ import game.engine.map.tiles.BuildingSnapshot;
 import game.engine.map.tiles.Tile;
 
 import java.util.EnumSet;
+import game.engine.colonist.topics.Experience;
 
 /**
  * Going after a desire for an item, bought at an Internal Market:
@@ -97,6 +98,7 @@ public class ShopAction extends MacroAction implements DesireAction {
                 if (!buying.getComplete()) return;
                 Item item = buying.getBought();
                 if (item == null) { fail("couldn't buy a " + itemClass.getSimpleName()); return; }
+                colonistam.experience(new Experience.Bought(item));
                 Dwelling home = colonist.getDwelling();
                 goods = new Delivery();
                 goods.addItems(item, 1);
