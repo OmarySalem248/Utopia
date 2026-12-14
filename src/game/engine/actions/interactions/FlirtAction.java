@@ -20,22 +20,33 @@ import static game.engine.relationships.RelationshipType.*;
 /**
  * Colonist 1 flirts with colonist 2 by making one of colonist 2's features ("Jeff's eyes") the topic.
  * The feature is a topic specific to their relationship (docs/TOPICS_SYSTEM.md): kept in colonist 1's
- * relationship with colonist 2, noticed the first time it comes up. Whether the flirt lands is the
- * original roll: d100 + both romantic values + colonist 1's romance / 10.
+ * relationship with colonist 2, noticed the first time it comes up. Chats never pick it: flirting material only.
+ * <p>
+ * Whether to flirt is colonist 1's own mind only ({@link #wantsToFlirt}). Whether colonist 2 is open to it is settled
+ * when it ends: if not ({@link #receptive}), it is {@link Outcome#REJECTED}; if so, the original roll:
+ * d100 + both romantic values + colonist 1's romance / 10.
  */
 public class FlirtAction extends InteractAction {
 
     /** What a Utopian can notice about another. TODO author: placeholder list */
     public static final List<String> FEATURES = List.of("eyes", "smile", "laugh", "voice", "hair");
 
+    /** Old enough to flirt or be flirted with: lab-grown Utopians come out at this age. */
+    public static final int ADULT_AGE = 18;
+
     /** Romantic value at which they stop flirting (dates take over, once ported). */
     private static final int ROMANTIC_CEILING = 50;
+
+    /** A rejected flirt costs the flirter this much romantic feeling... TODO author: placeholder */
+    static final int REJECTION_LOSS = 5;
+    /** ...and at or below this they give up on the other. TODO author: placeholder */
+    static final int GIVE_UP = -20;
 
     /** A {@link Quirk#SEDUCTIVE} Utopian's edge: added to the wish to flirt, and to the flirt roll. TODO author: placeholders */
     static final double SEDUCTIVE_WISH = 0.1;
     static final int SEDUCTIVE_ROLL = 10;
 
-    public enum Outcome { NOTHING, CREEPY, SUCCESS }
+    public enum Outcome { REJECTED, NOTHING, CREEPY, SUCCESS }
 
     private Outcome outcome = null;
 
@@ -44,26 +55,30 @@ public class FlirtAction extends InteractAction {
     }
 
     /**
-     * Mutually attracted, unrelated adults of a suitable age gap, neither taken, not yet past
-     * {@link #ROMANTIC_CEILING}, and a roll that more romance on both sides, or c1 being Seductive, makes likelier.
+     * Whether colonist 1 feels like flirting with colonist 2, from what is in colonist 1's own mind: both of age,
+     * colonist 2 is someone they are attracted to and not family, colonist 1 isn't taken, their own romantic feeling
+     * is between {@link #GIVE_UP} and {@link #ROMANTIC_CEILING}, and a roll that their romantic feeling, or being
+     * Seductive, makes likelier. Whether colonist 2 wants it is only found out by trying ({@link #receptive}).
      */
     public static boolean wantsToFlirt(Colonist c1, Colonist c2, RandomGenerator rng) {
-        if (c1.getTaken() || c2.getTaken() || !compatible(c1, c2)) return false;
+        if (c1.getAge() < ADULT_AGE || c2.getAge() < ADULT_AGE) return false;
+        if (c1.getTaken() || !c1.isAttractedTo(c2) || c1.isRelated(c2)) return false;
         Relationship r1 = c1.getRelationships().get(c2);
-        Relationship r2 = c2.getRelationships().get(c1);
         int rom1 = r1 == null ? 0 : r1.getValue(ROMANTIC);
-        int rom2 = r2 == null ? 0 : r2.getValue(ROMANTIC);
-        if (rom1 >= ROMANTIC_CEILING) return false;
+        if (rom1 >= ROMANTIC_CEILING || rom1 <= GIVE_UP) return false;
         double seductive = c1.getPersonality().has(Quirk.SEDUCTIVE) ? SEDUCTIVE_WISH : 0;
-        return rng.nextDouble() + (rom1 + rom2) / 2000.0 + seductive > 0.5;
+        return rng.nextDouble() + rom1 / 1000.0 + seductive > 0.5;
     }
 
-    /** Attracted both ways, not related, both adults, and close enough in age. */
-    public static boolean compatible(Colonist c1, Colonist c2) {
-        if (!c1.isAttractedTo(c2) || !c2.isAttractedTo(c1) || c1.isRelated(c2)) return false;
-        if (c1.getAge() <= 18 || c2.getAge() <= 18) return false;
-        int ageDiff = Math.abs(c1.getAge() - c2.getAge());
-        return ageDiff <= 3 || (c1.getAge() > 35 && c2.getAge() > 35) || (c1.getAge() > 25 && ageDiff <= 7);
+    /**
+     * Whether {@code target} is open to a flirt from {@code flirter}: attracted to them, not family, not taken, and
+     * close enough in age.
+     */
+    public static boolean receptive(Colonist target, Colonist flirter) {
+        if (!target.isAttractedTo(flirter) || target.isRelated(flirter) || target.getTaken()) return false;
+        int ageDiff = Math.abs(target.getAge() - flirter.getAge());
+        return ageDiff <= 3 || (target.getAge() > 35 && flirter.getAge() > 35)
+                || (target.getAge() > 25 && flirter.getAge() > 25 && ageDiff <= 7);
     }
 
     @Override
@@ -109,9 +124,19 @@ public class FlirtAction extends InteractAction {
         return ref.kind() == Ref.Kind.FEATURE && ref.id() == c2.getId();
     }
 
-    /** The original flirt roll, plus {@link #SEDUCTIVE_ROLL} for a Seductive flirt. */
+    /**
+     * Rejected if colonist 2 isn't {@link #receptive}: colonist 1 cools by {@link #REJECTION_LOSS}. Otherwise the
+     * original flirt roll, plus {@link #SEDUCTIVE_ROLL} for a Seductive flirt.
+     */
     @Override
     protected void onComplete() {
+        if (!receptive(c2, c1)) {
+            outcome = Outcome.REJECTED;
+            rel1.adjustValue(ROMANTIC, -REJECTION_LOSS);
+            c1.setStatus(c2.getName() + " isn't interested in me");
+            c2.setStatus(c1.getName() + " was flirting with me. Awkward.");
+            return;
+        }
         double roll = ThreadLocalRandom.current().nextDouble() * 100
                 + rel1.getValue(ROMANTIC) + rel2.getValue(ROMANTIC)
                 + c1.getPersonality().getTrait(PersonalityTraits.ROMANCE) / 10.0
@@ -167,7 +192,8 @@ public class FlirtAction extends InteractAction {
         Topic topic = getTopic();
         String about = topic == null ? "" : ", complimenting their " + topic.getSubject().ref().key();
         String result = outcome == Outcome.SUCCESS ? ": it went well"
-                : outcome == Outcome.CREEPY ? ", and came across as a creep" : "";
+                : outcome == Outcome.CREEPY ? ", and came across as a creep"
+                : outcome == Outcome.REJECTED ? ", but they're not interested" : "";
         return "flirted with " + c2.getName() + about + result;
     }
 }

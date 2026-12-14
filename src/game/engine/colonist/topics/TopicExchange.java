@@ -37,12 +37,13 @@ public final class TopicExchange {
 
     /**
      * The speaker's pick: their active generic topics plus the relationship's, filtered by privacy against
-     * how close the two are, weighted by potency. Topics not yet discussed with this Utopian come first;
-     * discussed ones only when there is nothing new. Null when there is nothing to talk about.
+     * how close the two are, weighted by potency. Never a feature (flirting material). Topics not yet discussed with
+     * this Utopian come first; discussed ones only when there is nothing new. Null when there is nothing to talk about.
      */
     public static Topic choose(Colonist speaker, Relationship rel, long tick, RandomGenerator rng) {
         int closeness = Math.max(0, rel.closeness());
-        Predicate<Topic> shareable = t -> t.getPrivacy() <= closeness;
+        // Flirting material (features) is for FlirtAction only, never small talk
+        Predicate<Topic> shareable = t -> t.getPrivacy() <= closeness && t.getSubject().kind() != Ref.Kind.FEATURE;
         List<Topic> mine = speaker.getTopics().activeTopics(tick, shareable);
         List<Topic> ours = rel.getTopics().activeTopics(tick, shareable);
 
