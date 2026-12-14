@@ -1,5 +1,6 @@
 package game.engine.actions.colonistActions.workAction.crafting;
 
+import game.engine.buildings.events.CraftOrderProgress;
 import game.engine.actions.colonistActions.genericMicroActions.MicroAction;
 import game.engine.buildings.workplaces.Workshop;
 import game.engine.colonist.ActionManager;
@@ -38,6 +39,7 @@ public class CraftAction extends MicroAction {
         // shortcut: if the workshop filled up meanwhile the unit is lost; recipes so far weigh no more than their inputs
         workshop.getInv().add(order.getRecipe().make(), 1);
         order.addMade(1);
+        workshop.events().fire(new CraftOrderProgress(order));
         return true;
     }
 }

@@ -2,7 +2,6 @@ package game.engine.event.timeline;
 
 import game.engine.colonist.Colonist;
 import game.engine.event.GameEventBus;
-import game.engine.event.GameEventType;
 import game.engine.event.events.ColonistMoveEvent;
 import game.engine.time.GameClock;
 import game.engine.time.GameTime;
@@ -15,7 +14,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Everything the colonists do, from TIMELINE events (and COLONIST_MOVE, as Minute entries).
+ * Everything the colonists do, from TimelineEntry events on the timeline bus (and ColonistMoveEvents on the movement bus, as Minute entries).
  * Minute entries go to their own advanced log, so moves never push older main entries out.
  * Events come from the clock's parallel colonist groups, so every access is synchronized.
  */
@@ -29,10 +28,10 @@ public class Timeline {
 
     /** @param clock stamps moves (the move event carries no time); may be null in tests */
     public Timeline(GameEventBus bus, GameClock clock) {
-        bus.<TimelineEntry>subscribe(GameEventType.TIMELINE, e -> add(e.data()));
-        bus.<ColonistMoveEvent>subscribe(GameEventType.COLONIST_MOVE, e -> add(new TimelineEntry(
-                now(clock), Importance.MINUTE, Category.OTHER, e.data().avatar().getColonist(),
-                "moved to (" + e.data().to().col + "," + e.data().to().row + ")")));
+        bus.timeline().subscribe(TimelineEntry.class, this::add);
+        bus.movement().subscribe(ColonistMoveEvent.class, e -> add(new TimelineEntry(
+                now(clock), Importance.MINUTE, Category.OTHER, e.avatar().getColonist(),
+                "moved to (" + e.to().col + "," + e.to().row + ")")));
     }
 
     private static GameTime now(GameClock clock) {

@@ -2,9 +2,7 @@ package game.engine.actions.colonistActions.genericMicroActions;
 
 import game.engine.colonist.ActionManager;
 import game.engine.event.events.ColonistMoveEvent;
-import game.engine.event.GameEvent;
 import game.engine.event.GameEventBus;
-import game.engine.event.GameEventType;
 import game.engine.map.GameMap;
 import game.engine.map.MemoryMap;
 import game.engine.map.tiles.Coords;
@@ -67,7 +65,7 @@ public class MoveAction extends MicroAction {
         }
 
         if (next == null || next.blocksMovement()) return false;
-        eventBus.fire(new GameEvent<>(GameEventType.COLONIST_MOVE, new ColonistMoveEvent(colonistam.getAvatar(),next)));
+        eventBus.movement().fire(new ColonistMoveEvent(colonistam.getAvatar(),next));
         colonist.modEnergy(-1);
 
         return false;

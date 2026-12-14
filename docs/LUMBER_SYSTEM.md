@@ -40,7 +40,7 @@ Design intent from the game's author. Follow it as written. Anything not stated 
 
 ## 6. Decisions on the previously open points
 
-- **Felled tree:** the tile gets a separate **growing-tree** environmental object (a regrowth stage), not an empty tile. Its growth time depends on the tree class. When growth finishes it becomes a normal tree again.
+- **Felled tree:** the tile gets a separate **growing-tree** environmental object (a regrowth stage), not an empty tile. Its growth time depends on the tree class. When growth finishes it fires a `TreeGrownEvent` on the environment bus and the map swaps it back for a normal tree (see `EVENT_SYSTEM.md`).
 - **Shared trees:** two or more woodcutters may work on the same tree at once. Damage to its health must be thread-safe (colonists tick in parallel groups).
 - **Blocking:** environmental objects block movement and field of view like buildings do. Pathing (`MoveAction`) and ray casting must treat them as obstacles.
 - **Placement:** hard-coded when the map is created. World generation is a later feature, so keep placement behind one method that worldgen can replace later.

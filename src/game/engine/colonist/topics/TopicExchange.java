@@ -22,12 +22,12 @@ public final class TopicExchange {
     /** Share of the gap between the two opinions taken off platonic, as a divisor (10%). */
     private static final int OPINION_GAP_DIVISOR = 10;
 
-    /** A disagreement this wide (or wider) can turn into an argument. TODO author: placeholder */
+    /** A disagreement this wide (or wider) can turn into an argument.  */
     public static final int ARGUMENT_GAP = 80;
-    /** Extra platonic each side loses in an argument. TODO author: placeholder */
+    /** Extra platonic each side loses in an argument.  */
     public static final int ARGUMENT_PLATONIC_LOSS = 5;
-    /** How far each side digs in (opinion moves further toward their own side) in an argument. TODO author: placeholder */
-    public static final int DIG_IN = 3;
+    /** How far each side digs in (opinion moves further toward their own side) in an argument.  */
+    public static final int DIG_IN = 2;
 
     /**
      * What came of discussing a topic. {@code opinionGap} is 0 when the listener had no opinion;

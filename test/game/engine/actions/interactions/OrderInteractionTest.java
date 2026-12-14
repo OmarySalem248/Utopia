@@ -6,7 +6,7 @@ import game.engine.colonist.career.profession.ProfessionRegistry;
 import game.engine.colonist.personality.Personality;
 import game.engine.colonist.personality.PersonalityTraits;
 import game.engine.event.GameEventBus;
-import game.engine.event.GameEventType;
+import game.engine.event.events.OrderPlacedEvent;
 import game.engine.inventory.items.consumable.food.Utopiberry;
 import org.junit.jupiter.api.Test;
 
@@ -58,7 +58,7 @@ class OrderInteractionTest {
     void aFinishedOrderIsPlacedThroughTheEventBus() {
         GameEventBus bus = new GameEventBus();
         AtomicInteger placed = new AtomicInteger();
-        bus.subscribe(GameEventType.ORDER_PLACED, e -> placed.incrementAndGet());
+        bus.economy().subscribe(OrderPlacedEvent.class, e -> placed.incrementAndGet());
         Cafe cafe = new Cafe();
         cafe.getInv().add(new Utopiberry(), 10);
         Colonist customer = colonist("C", "Unemployed", 100);

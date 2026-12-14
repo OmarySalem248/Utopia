@@ -4,9 +4,7 @@ import game.engine.buildings.Order;
 import game.engine.buildings.Restaurant;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.personality.PersonalityTraits;
-import game.engine.event.GameEvent;
 import game.engine.event.GameEventBus;
-import game.engine.event.GameEventType;
 import game.engine.event.events.OrderPlacedEvent;
 import game.engine.inventory.items.Item;
 import game.engine.inventory.items.consumable.food.Preparable;
@@ -57,6 +55,6 @@ public class OrderInteraction extends InteractAction {
         Preparable item = restaurant.chooseFor(c1);
         if (item == null) return;
         order = new Order(restaurant, c1, c2, item);
-        eventBus.fire(new GameEvent<>(GameEventType.ORDER_PLACED, new OrderPlacedEvent(order)));
+        eventBus.economy().fire(new OrderPlacedEvent(order));
     }
 }

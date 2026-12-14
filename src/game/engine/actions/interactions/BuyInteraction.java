@@ -3,9 +3,7 @@ package game.engine.actions.interactions;
 import game.engine.buildings.workplaces.InternalMarket;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.personality.PersonalityTraits;
-import game.engine.event.GameEvent;
 import game.engine.event.GameEventBus;
-import game.engine.event.GameEventType;
 import game.engine.event.events.SaleEvent;
 import game.engine.inventory.items.Item;
 import game.engine.relationships.RelationshipType;
@@ -13,7 +11,7 @@ import game.engine.relationships.RelationshipType;
 /**
  * A Utopian (c1) buying one item from a trader (c2) at an Internal Market. Takes 5 ticks, like
  * ordering at a cafe. Completed, the customer pays from their wallet and gets the item, and the
- * sale goes through the SALE event with the trader as seller; cut short, nothing changes hands.
+ * sale goes through a SaleEvent on the economy bus with the trader as seller; cut short, nothing changes hands.
  */
 public class BuyInteraction extends InteractAction {
 
@@ -57,7 +55,7 @@ public class BuyInteraction extends InteractAction {
         int price = market.buyerPrice(itemClass);
         bought = market.buy(c1, itemClass);
         if (bought == null) return;
-        eventBus.fire(new GameEvent<>(GameEventType.SALE, new SaleEvent(
-                price, market.getSplit(), c2, bought.getName() + " at the " + market.getType())));
+        eventBus.economy().fire(new SaleEvent(
+                price, market.getSplit(), c2, bought.getName() + " at the " + market.getType()));
     }
 }

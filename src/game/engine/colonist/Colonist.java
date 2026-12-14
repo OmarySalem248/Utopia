@@ -117,7 +117,8 @@ public class Colonist {
     private static final AtomicInteger ID_GENERATOR = new AtomicInteger(0);
 
     private Pregnancy pregnancy;
-    private Dwelling dwelling = null;
+    // Set from the Swing thread (move in/out) and the clock thread, read by colonist groups
+    private volatile Dwelling dwelling = null;
     protected int postpartumTimer = 0;
 
     // ----- Composition: profession object -----
@@ -283,8 +284,15 @@ public class Colonist {
     }
     public RelationshipSet getRelationships() { return relationships; }
 
+    /** Only for {@link Dwelling}, which keeps its resident list in step: use {@code addResident} / {@link #moveOut}. */
     public void setDwelling(Dwelling dwelling){
         this.dwelling = dwelling;
+    }
+
+    /** Leaves their home, if they have one. */
+    public void moveOut() {
+        Dwelling home = dwelling;
+        if (home != null) home.removeResident(this);
     }
 
     public void setParents(Colonist mom, Colonist dad) {
@@ -340,7 +348,7 @@ public class Colonist {
 
     public void unassignBuilding() {
         if (assignedBuilding != null) {
-            assignedBuilding.getColonists().remove(this);
+            assignedBuilding.removeColonist(this);
             assignedBuilding = null;
         }
     }

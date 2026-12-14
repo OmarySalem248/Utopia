@@ -4,8 +4,6 @@ import game.engine.Game;
 import game.engine.colonist.Colonist;
 import game.engine.economy.Industry;
 import game.engine.economy.Treasury;
-import game.engine.event.GameEventListener;
-import game.engine.event.GameEventType;
 import game.engine.event.timeline.TimelineEntry;
 import org.junit.jupiter.api.Test;
 
@@ -32,8 +30,8 @@ class SoakTest {
         try {
             Game game = HeadlessWorld.withParkAndCafe().game();
             AtomicInteger parkVisits = new AtomicInteger(), cafeMeals = new AtomicInteger();
-            game.getEventBus().subscribe(GameEventType.TIMELINE, (GameEventListener<TimelineEntry>) e -> {
-                String text = e.data().text();
+            game.getEventBus().timeline().subscribe(TimelineEntry.class, e -> {
+                String text = e.text();
                 if (text.startsWith("went to Park")) parkVisits.incrementAndGet();
                 if (text.equals("ate Muffin") || text.equals("ate Smoothie")) cafeMeals.incrementAndGet();
             });

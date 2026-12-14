@@ -1,5 +1,6 @@
 package game.engine.buildings;
 
+import game.engine.buildings.events.OrderServed;
 import game.engine.colonist.Colonist;
 import game.engine.inventory.items.Item;
 import game.engine.inventory.items.consumable.food.Preparable;
@@ -77,9 +78,12 @@ public class Order {
     }
 
     /** Handed over: the customer can take the food. False if it was cancelled meanwhile. */
-    public synchronized boolean deliver() {
-        if (state != State.READY) return false;
-        state = State.DELIVERED;
+    public boolean deliver() {
+        synchronized (this) {
+            if (state != State.READY) return false;
+            state = State.DELIVERED;
+        }
+        restaurant.events().fire(new OrderServed(this)); // outside the lock: handlers may read the order
         return true;
     }
 

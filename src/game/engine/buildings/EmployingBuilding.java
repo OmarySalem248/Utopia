@@ -1,5 +1,7 @@
 package game.engine.buildings;
 
+import game.engine.buildings.events.WorkerAssigned;
+import game.engine.buildings.events.WorkerRemoved;
 import game.engine.colonist.Colonist;
 
 import java.util.ArrayList;
@@ -26,7 +28,14 @@ public abstract class EmployingBuilding extends Building {
     public int getColonlimit() { return colonlimit; }
     public ArrayList<Colonist> getColonists() { return colonists; }
     public boolean hasVacancy() { return colonists.size() < colonlimit; }
-    public void addColonist(Colonist colonist) { colonists.add(colonist); }
+    public void addColonist(Colonist colonist) {
+        colonists.add(colonist);
+        events().fire(new WorkerAssigned(colonist));
+    }
+
+    public void removeColonist(Colonist colonist) {
+        if (colonists.remove(colonist)) events().fire(new WorkerRemoved(colonist));
+    }
 
     // ----- On duty: staff whose work ran here recently (a heartbeat, so nobody has to clock out) -----
 

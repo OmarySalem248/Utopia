@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * The invisible 3D map under the visible one: 35 x 25 x 50 (x, y, depth).
  * Made with the map, only used when miners go mining. Colonists reach it through
- * the event bus (MINE_DAMAGE, MINE_OBSERVE), never directly.
+ * the mine bus (MineDamageEvent, MineObserveEvent), never directly.
  */
 public class MineMap {
 
@@ -38,7 +38,7 @@ public class MineMap {
     }
 
     /**
-     * A miner hits the tile (reached through MINE_DAMAGE) and takes {@code take} of its items.
+     * A miner hits the tile (reached through a MineDamageEvent) and takes {@code take} of its items.
      * The hit that breaks it also takes whatever is left and leaves a cave tile behind.
      * Safe from parallel tick groups.
      */

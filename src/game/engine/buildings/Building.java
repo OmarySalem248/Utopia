@@ -1,4 +1,7 @@
 package game.engine.buildings;
+import game.engine.buildings.events.BuildingEvent;
+import game.engine.buildings.events.InventoryChanged;
+import game.engine.event.EventBus;
 import game.engine.colonist.Colonist;
 
 import java.awt.*;
@@ -25,6 +28,7 @@ public abstract class Building {
     private Image image;
 
     private BuildingType type;
+    private final EventBus<BuildingEvent> events = new EventBus<>();
 
 
     private ArrayList<Tile> tileCoords;
@@ -37,10 +41,17 @@ public abstract class Building {
     private int colony = 0000;
 
 
+    /**
+     * This building's own event bus: workers, orders, inventory changes. Synchronous, on the firing
+     * thread; see {@link BuildingEvent}.
+     */
+    public EventBus<BuildingEvent> events() { return events; }
+
     public Building(String name, int storage, BuildingType type) {
         this.name = name;
         this.type = type;
         this.inv = new Inventory(storage);
+        inv.setOnChange(() -> events.fire(new InventoryChanged()));
         this.id = ID_GENERATOR.incrementAndGet();
         File f = new File("Resources/Graphics/" + getClass().getSimpleName() + ".jpg");
         if (f.exists()) {

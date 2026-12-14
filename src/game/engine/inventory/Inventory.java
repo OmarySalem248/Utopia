@@ -21,6 +21,11 @@ public class Inventory {
 
     private final List<Inventory> partitions = new ArrayList<>();
     private boolean transportInProgress = false;
+    private Runnable onChange;
+
+    /** Called after every add, remove or take that changed something (under this inventory's lock). */
+    public void setOnChange(Runnable onChange) { this.onChange = onChange; }
+    private void changed() { if (onChange != null) onChange.run(); }
 
     public void addDelivery(Delivery delivery)       { deliveries.add(delivery); }
     public void removeDelivery(Delivery delivery)    { deliveries.remove(delivery); }
@@ -64,6 +69,7 @@ public class Inventory {
             stacks.add(new ItemStack(item, toAdd));
         }
         currentWeight += weightPerItem * toAdd;
+        changed();
         return toAdd;
     }
 
@@ -76,6 +82,7 @@ public class Inventory {
         stack.remove(quantity);
         currentWeight -= item.getWeight() * quantity;
         if (stack.isEmpty()) stacks.remove(stack);
+        changed();
         return true;
     }
 
@@ -94,6 +101,7 @@ public class Inventory {
             currentWeight -= stack.getItem().getWeight() * taken;
         }
         if (stack.isEmpty()) stacks.remove(stack);
+        if (taken > 0) changed();
         return taken;
     }
 

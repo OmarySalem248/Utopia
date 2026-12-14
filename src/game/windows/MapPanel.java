@@ -1,11 +1,13 @@
 package game.windows;
 
+import game.engine.buildings.Dwelling;
 import game.engine.buildings.EmployingBuilding;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.ColonistAvatar;
 import game.engine.environment.EnviroObject;
 import game.engine.environment.EnviroType;
 import game.engine.Game;
+import game.engine.modes.AssignMode;
 import game.engine.time.GameClock;
 import game.engine.map.GameMap;
 import game.engine.map.tiles.Tile;
@@ -61,9 +63,12 @@ public class MapPanel extends JPanel {
                     int row = (e.getY() - PADDING - offsetY) / CELL;
                     Tile t = map.getTile(col, row);
                     if (t != null && game.getAssignMode().isActive()) {
-                        // Assign mode: a workplace click assigns; anything else is ignored (Esc / Cancel leaves)
-                        if (t.getBuilding() instanceof EmployingBuilding workplace) {
+                        // Assign mode: a workplace (or home) click assigns; anything else is ignored (Esc / Cancel leaves)
+                        boolean home = game.getAssignMode().getTarget() == AssignMode.Target.HOME;
+                        if (!home && t.getBuilding() instanceof EmployingBuilding workplace) {
                             parentWindow.getColonistWindow().assignFromMap(workplace);
+                        } else if (home && t.getBuilding() instanceof Dwelling dwelling) {
+                            parentWindow.getColonistWindow().moveInFromMap(dwelling);
                         }
                     } else if (t != null) {
                         selected = t;
@@ -96,6 +101,7 @@ public class MapPanel extends JPanel {
         g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 
         Colonist assignee = game.getAssignMode().isActive() ? game.getAssignMode().getColonist() : null;
+        boolean pickingHome = game.getAssignMode().getTarget() == AssignMode.Target.HOME;
 
         // --- Draw tiles ---
         for (int row = 0; row < map.rows; row++) {
@@ -119,9 +125,14 @@ public class MapPanel extends JPanel {
                     g2.setStroke(new BasicStroke(1f));
                 }
 
-                // Assign mode highlight: blue on workplaces that would take this Utopian, dim red on the rest
-                if (assignee != null && tile.getBuilding() instanceof EmployingBuilding workplace) {
-                    boolean ok = workplace.canAssign(assignee) && workplace.hasVacancy();
+                // Assign mode highlight: blue on workplaces (or homes) that would take this Utopian, dim red on the rest
+                Boolean ok = null;
+                if (assignee != null && !pickingHome && tile.getBuilding() instanceof EmployingBuilding workplace) {
+                    ok = workplace.canAssign(assignee) && workplace.hasVacancy();
+                } else if (assignee != null && pickingHome && tile.getBuilding() instanceof Dwelling dwelling) {
+                    ok = dwelling.hasRoom() || assignee.getDwelling() == dwelling;
+                }
+                if (ok != null) {
                     g2.setColor(ok ? new Color(90, 160, 255, 60) : new Color(220, 80, 80, 35));
                     g2.fillRect(x, y, CELL, CELL);
                     g2.setColor(ok ? new Color(90, 160, 255, 160) : new Color(220, 80, 80, 90));
@@ -216,7 +227,8 @@ public class MapPanel extends JPanel {
         g2.drawString(String.format("Day %d  %02d:00", clock.getDay(), clock.getHour()), PADDING + 4, PADDING + 14);
         if (assignee != null) {
             g2.setColor(new Color(90, 160, 255));
-            g2.drawString("Click a workplace for " + assignee.getName() + "  (Esc to cancel)", PADDING + 4, PADDING + 30);
+            g2.drawString("Click a " + (pickingHome ? "home" : "workplace") + " for " + assignee.getName()
+                    + "  (Esc to cancel)", PADDING + 4, PADDING + 30);
         }
     }
 }

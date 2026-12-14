@@ -18,16 +18,16 @@ public final class OpinionShaper {
 
     private OpinionShaper() {}
 
-    /** A meal moves the food opinion by the taste reaction (-100..100) divided by this. TODO author: placeholder */
+    /** A meal moves the food opinion by the taste reaction (-100..100) divided by this.  */
     public static final int TASTE_DIVISOR = 10;
-    /** Opinion change for a visit that fits (or is the opposite of) what the Utopian wants. TODO author: placeholder */
+    /** Opinion change for a visit that fits (or is the opposite of) what the Utopian wants.  */
     public static final int VISIT_SWING = 5;
-    /** A crowd this big counts as packed. TODO author: placeholder */
+    /** A crowd this big counts as packed.  */
     public static final int PACKED_CROWD = 4;
-    public static final int SERVED = 2;     // TODO author: placeholder
-    public static final int UNSERVED = -5;  // TODO author: placeholder
-    public static final int PAID_HOUR = 1;  // TODO author: placeholder
-    public static final int UNPAID_HOUR = -2; // TODO author: placeholder
+    public static final int SERVED = 2;     //
+    public static final int UNSERVED = -5;
+    public static final int PAID_HOUR = 1;
+    public static final int UNPAID_HOUR = -2;
 
     /**
      * Apply {@code experience} to {@code topics}.

@@ -3,9 +3,7 @@ package game.engine.event.timeline;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.career.profession.ProfessionRegistry;
 import game.engine.colonist.personality.Personality;
-import game.engine.event.GameEvent;
 import game.engine.event.GameEventBus;
-import game.engine.event.GameEventType;
 import org.junit.jupiter.api.Test;
 
 import java.util.EnumSet;
@@ -26,7 +24,7 @@ class TimelineTest {
     }
 
     private static void fire(GameEventBus bus, Importance importance, Category category, Colonist who, String text) {
-        bus.fire(new GameEvent<>(GameEventType.TIMELINE, new TimelineEntry(null, importance, category, who, text)));
+        bus.timeline().fire(new TimelineEntry(null, importance, category, who, text));
     }
 
     @Test

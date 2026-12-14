@@ -23,6 +23,7 @@ java -cp out game.GameLauncher
 Read the relevant one before changing a system:
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): project and architecture overview: packages, the tick, and how the main systems fit together. Start here.
+- [`docs/EVENT_SYSTEM.md`](docs/EVENT_SYSTEM.md): the event buses: global domain buses (movement, map, environment, mine, engineering, economy...), each colonist's and each building's own bus, threading, and how to add an event or a bus.
 - [`docs/COLONIST_ACTIONS.md`](docs/COLONIST_ACTIONS.md): how colonists decide and act each tick (ActionManager, ActionQueue, macro/micro actions, WorkAction hooks, adding a job).
 - [`docs/BUILDING_SYSTEM.md`](docs/BUILDING_SYSTEM.md): build mode, Engineering Hub, building projects and the builder's work loop.
 - [`docs/LUMBER_SYSTEM.md`](docs/LUMBER_SYSTEM.md): environmental objects and woodcutting.
@@ -37,7 +38,7 @@ Read the relevant one before changing a system:
 - Prefer small targeted changes over large rewrites.
 - Colonists act through their `ActionManager`, the event bus and their own `MemoryMap`, never through `Colony` or the real `GameMap`.
 - Key anything a colonist knows about by its `Ref` (`engine.colonist.mind`), not by name; see "The mind and its shared key" in `ARCHITECTURE.md`.
-- Anything that happens to a Utopian that gives a topic, changes an opinion or wakes a desire goes through `ActionManager.experience(...)` with a record from `engine.colonist.topics.experience` (one sealed interface per kind). The `Mind` absorbs it next tick into topics (`OpinionShaper`) and desires (noticers); don't write straight into `TopicMemory` or `DesireSet`. See `docs/TOPICS_SYSTEM.md`.
+- Anything that happens to a Utopian that gives a topic, changes an opinion or wakes a desire goes through `ActionManager.experience(...)` with a record from `engine.colonist.topics.experience` (one sealed interface per kind). It is fired on the Utopian's own bus and handled next tick by its subscribers: the `Mind` (topics via `OpinionShaper`, desire wake-ups) and the noticers. Add a reaction by subscribing (in `Mind.subscribe` or a `Noticer`); don't write straight into `TopicMemory` or `DesireSet`. See `docs/TOPICS_SYSTEM.md`.
 - What a colonist decides each tick is a `Drive` (`engine.colonist.drives`), asked in order by `ActionManager`; add behaviour as a drive (or inside one), not as more code in `ActionManager`.
 - To find people near a colonist use `ColonistAvatar.inReach()` (kept up to date as people move), not a scan of the tiles around them.
 - Colonists tick in parallel groups (`ConflictGraph`), so objects shared between groups need `synchronized`.

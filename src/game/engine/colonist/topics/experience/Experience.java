@@ -2,10 +2,10 @@ package game.engine.colonist.topics.experience;
 
 /**
  * Something a Utopian did, saw or went through that can give them a topic or change their mind about it.
- * Actions raise one with {@code ActionManager.experience(...)}. It goes into the Utopian's
- * {@link game.engine.colonist.mind.Mind} and, at the start of their next tick, to every store it concerns:
- * {@link OpinionShaper#react} for topics and opinions, and the noticers and desire wake-ups for desires
- * ({@link game.engine.colonist.desires.Noticer#triggers()} names the experience types a noticer reacts to).
+ * Actions raise one with {@code ActionManager.experience(...)}, which fires it on the Utopian's own bus. At the
+ * start of their next tick it goes to whatever subscribed: the {@link game.engine.colonist.mind.Mind}
+ * ({@link OpinionShaper#react} for topics and opinions, and desire wake-ups) and the noticers
+ * ({@link game.engine.colonist.desires.Noticer#subscribe}, for the experience types each reacts to).
  * <p>
  * Each kind of experience has its own interface in this package, holding its records:
  * <ul>
