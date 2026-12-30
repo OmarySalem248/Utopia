@@ -1,5 +1,6 @@
 package game.engine.buildings;
 
+import game.engine.colonist.FoodPreference;
 import game.engine.buildings.events.OrderPlaced;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.career.job.BaristaJob;
@@ -39,17 +40,35 @@ public abstract class Restaurant extends EmployingBuilding {
 
     /**
      * What {@code customer} orders from the menu, or null if nothing will do:
-     * the most filling item the restaurant can make right now that they can afford.
+     * of what the restaurant can make right now, they can afford and they don't {@link FoodPreference#refuses refuse},
+     * the most filling, give or take how much they fancy it ({@link #appeal}).
      * @param free no charge (a staff meal): cost won't limit the choice, other preferences still will
      */
     public Preparable chooseFor(Colonist customer, boolean free) {
+        return choose(customer, free, true);
+    }
+
+    /** Whether there is something for {@code customer}, but nothing they are willing to eat right now. */
+    public boolean refusesMenu(Colonist customer) {
+        return choose(customer, false, true) == null && choose(customer, false, false) != null;
+    }
+
+    /** @param picky leave out what they refuse */
+    private Preparable choose(Colonist customer, boolean free, boolean picky) {
         Preparable best = null;
         int means = free ? Integer.MAX_VALUE : customer.getWallet().getBalance();
         for (Menu.Entry entry : menu.entries()) {
             Preparable item = entry.item();
-            if (canMake(item) && item.getPrice() <= means && (best == null || item.getFilling() > best.getFilling())) best = item;
+            if (!canMake(item) || item.getPrice() > means) continue;
+            if (picky && FoodPreference.refuses(customer, (Item) item)) continue;
+            if (best == null || appeal(customer, item) > appeal(customer, best)) best = item;
         }
         return best;
+    }
+
+    /** Filling (Smoothie and Muffin: tens), plus half of how much they fancy it. TODO author: placeholder weight */
+    private static int appeal(Colonist customer, Preparable item) {
+        return item.getFilling() + FoodPreference.score(customer, (Item) item) / 2;
     }
 
     public boolean canMake(Preparable item) {

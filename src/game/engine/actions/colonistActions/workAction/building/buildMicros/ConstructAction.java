@@ -1,5 +1,6 @@
 package game.engine.actions.colonistActions.workAction.building.buildMicros;
 
+import java.util.concurrent.ThreadLocalRandom;
 import game.engine.actions.colonistActions.genericMicroActions.MicroAction;
 import game.engine.buildings.workplaces.EngineeringHub;
 import game.engine.buildings.projects.BuildingProject;
@@ -10,7 +11,7 @@ import game.engine.event.timeline.Category;
 import game.engine.event.timeline.Importance;
 
 /**
- * Work on a building project at its site, one unit of work per tick, until it's finished.
+ * Work on a building project at its site, one unit of work per tick (give or take their mood), until it's finished.
  * Stops early if the builder isn't on the site or the project is no longer being built.
  * The builder that finishes the work completes the project and has the building placed.
  */
@@ -34,7 +35,8 @@ public class ConstructAction extends MicroAction {
         if (!colonistam.getCurrentTile().same(project.getTargetTile().getCoords())) return true;
 
         colonist.modEnergy(-1);
-        boolean done = project.doWork();
+        boolean done = false;
+        for (int units = colonist.workUnits(ThreadLocalRandom.current()); units > 0 && !done; units--) done = project.doWork();
         setName("Construct " + project.getName() + " (" + project.getWorkProgress() + "%)");
         if (!done) return false;
 

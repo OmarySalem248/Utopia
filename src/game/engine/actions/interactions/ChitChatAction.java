@@ -1,5 +1,6 @@
 package game.engine.actions.interactions;
 
+import game.engine.colonist.mood.Emotion;
 import game.engine.colonist.topics.Subject;
 import game.engine.colonist.Colonist;
 import game.engine.relationships.RelationshipType;
@@ -21,6 +22,12 @@ public class ChitChatAction extends InteractAction {
     @Override
     protected int batteryCostPerTick() {
         return 1; // TODO author: placeholder drain
+    }
+
+    /** In good spirits they talk longer (and so get on better); when sad they cut it short. TODO author: placeholder */
+    @Override
+    protected int rollBonus() {
+        return (c1.getMood().level(Emotion.JOY) - c1.getMood().level(Emotion.SADNESS)) / 10;
     }
 
     @Override

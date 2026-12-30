@@ -1,5 +1,6 @@
 package game.engine.actions.colonistActions.workAction.crafting;
 
+import java.util.concurrent.ThreadLocalRandom;
 import game.engine.buildings.events.CraftOrderProgress;
 import game.engine.actions.colonistActions.genericMicroActions.MicroAction;
 import game.engine.buildings.workplaces.Workshop;
@@ -35,7 +36,8 @@ public class CraftAction extends MicroAction {
             if (!order.isOpen() || !workshop.takeInputsFor(order.getRecipe())) return true; // nothing to do
             started = true;
         }
-        if (--ticksLeft > 0) return false;
+        ticksLeft -= colonist.workUnits(ThreadLocalRandom.current()); // their mood speeds it up or slows it down
+        if (ticksLeft > 0) return false;
         // shortcut: if the workshop filled up meanwhile the unit is lost; recipes so far weigh no more than their inputs
         workshop.getInv().add(order.getRecipe().make(), 1);
         order.addMade(1);

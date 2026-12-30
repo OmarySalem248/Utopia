@@ -1,5 +1,7 @@
 package game.engine.actions.interactions;
 
+import game.engine.colonist.mood.Mood;
+import game.engine.colonist.mood.Emotion;
 import game.engine.colonist.topics.experience.SocialExperience;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.mind.Ref;
@@ -52,6 +54,8 @@ public class FlirtAction extends InteractAction {
     /** A {@link Quirk#SEDUCTIVE} Utopian's edge: added to the wish to flirt, and to the flirt roll. TODO author: placeholders */
     static final double SEDUCTIVE_WISH = 0.1;
     static final int SEDUCTIVE_ROLL = 10;
+    /** Off the wish to flirt for each point of sadness and fear. TODO author: placeholder */
+    static final double LOW_MOOD_WISH = 0.0025;
 
     public enum Outcome { REJECTED, NOTHING, CREEPY, SUCCESS }
 
@@ -66,7 +70,7 @@ public class FlirtAction extends InteractAction {
      * colonist 2 is someone they are attracted to and not family, colonist 1 isn't taken (unless an
      * {@link Quirk#ADULTERER}), their own romantic feeling
      * is between {@link #GIVE_UP} and {@link #ROMANTIC_CEILING}, and a roll that their romantic feeling, or being
-     * Seductive, makes likelier. Whether colonist 2 wants it is only found out by trying ({@link #receptive}).
+     * Seductive, makes likelier and sadness or fear less likely. Whether colonist 2 wants it is only found out by trying ({@link #receptive}).
      */
     public static boolean wantsToFlirt(Colonist c1, Colonist c2, RandomGenerator rng) {
         if (c1.getAge() < ADULT_AGE || c2.getAge() < ADULT_AGE) return false;
@@ -75,7 +79,9 @@ public class FlirtAction extends InteractAction {
         int rom1 = r1 == null ? 0 : r1.getValue(ROMANTIC);
         if (rom1 >= ROMANTIC_CEILING || rom1 <= GIVE_UP) return false;
         double seductive = c1.getPersonality().has(Quirk.SEDUCTIVE) ? SEDUCTIVE_WISH : 0;
-        return rng.nextDouble() + rom1 / 1000.0 + seductive > 0.5;
+        Mood mood = c1.getMood();
+        double low = (mood.level(Emotion.SADNESS) + mood.level(Emotion.FEAR)) * LOW_MOOD_WISH;
+        return rng.nextDouble() + rom1 / 1000.0 + seductive - low > 0.5;
     }
 
     /**

@@ -1,5 +1,6 @@
 package game.engine.colonist;
 
+import java.util.random.RandomGenerator;
 import game.engine.buildings.EmployingBuilding;
 import game.engine.colonist.effects.EffectsManager;
 import game.engine.buildings.Dwelling;
@@ -553,6 +554,21 @@ public class Colonist {
     }
 
     public void setAsleep(boolean asleep) { this.asleep = asleep; }
+
+    /** Chance of a tick of work coming to nothing when utterly miserable. TODO author: placeholder */
+    public static final double WORST_SLACK = 0.20;
+    /** Chance of a tick of work counting double when delighted. TODO author: placeholder */
+    public static final double BEST_SPURT = 0.10;
+
+    /**
+     * How much a tick of work comes to in this mood: usually 1; 0 now and then when low, 2 now and then when happy.
+     * For work done tick by tick (building, crafting, chopping, mining).
+     */
+    public int workUnits(RandomGenerator rng) {
+        double feeling = (mood.overall() - Mood.NEUTRAL) / (double) Mood.NEUTRAL; // -1..1
+        if (feeling < 0) return rng.nextDouble() < -feeling * WORST_SLACK ? 0 : 1;
+        return rng.nextDouble() < feeling * BEST_SPURT ? 2 : 1;
+    }
 
     public int getEffort() {
         return 15*baseProductivity + (age/20) - (energy/100);

@@ -1,5 +1,6 @@
 package game.engine.actions.colonistActions.workAction.woodCutting.woodCutMicros;
 
+import java.util.concurrent.ThreadLocalRandom;
 import game.engine.actions.colonistActions.genericMicroActions.MicroAction;
 import game.engine.colonist.ActionManager;
 import game.engine.event.events.EnviroDamageEvent;
@@ -53,17 +54,21 @@ public class ChopAction extends MicroAction {
         }
         if (!colonistam.status().getshouldWork()) return true; // shift over: take what's in hand back
 
-        EnviroDamageEvent hit = new EnviroDamageEvent(tree.coords(), tree.id(), Math.max(1, colonist.getProductivity()));
-        colonistam.getEventBus().environment().fire(hit);
         colonist.modEnergy(-1);
+        // Usually one chop; their mood can waste the tick or get an extra one in. Separate hits: each gives its own wood
+        for (int units = colonist.workUnits(ThreadLocalRandom.current()); units > 0; units--) {
+            EnviroDamageEvent hit = new EnviroDamageEvent(tree.coords(), tree.id(), Math.max(1, colonist.getProductivity()));
+            colonistam.getEventBus().environment().fire(hit);
 
-        for (ItemStack s : hit.result().yield) wood.addItems(s.getItem(), s.getQuantity());
-        if (hit.result().felled) {
-            felled = true;
-            // Felling a tree is doing something: a topic on that specific tree
-            colonistam.experience(new WorldExperience.Felled(tree));
-            return true;
+            for (ItemStack s : hit.result().yield) wood.addItems(s.getItem(), s.getQuantity());
+            if (hit.result().felled) {
+                felled = true;
+                // Felling a tree is doing something: a topic on that specific tree
+                colonistam.experience(new WorldExperience.Felled(tree));
+                return true;
+            }
+            if (hit.result().gone || wood.count() > loadSize) return true;
         }
-        return hit.result().gone || wood.count() > loadSize;
+        return false;
     }
 }

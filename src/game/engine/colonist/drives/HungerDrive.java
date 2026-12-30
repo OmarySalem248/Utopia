@@ -1,5 +1,7 @@
 package game.engine.colonist.drives;
 
+import game.engine.inventory.items.Item;
+import game.engine.colonist.FoodPreference;
 import game.engine.actions.colonistActions.genericMacroActions.FoodSearchAction;
 import game.engine.actions.colonistActions.genericMacroActions.OrderFoodAction;
 import game.engine.actions.colonistActions.genericMicroActions.consumeActions.ConsumeAction;
@@ -25,7 +27,8 @@ import game.engine.time.GameTime;
 import java.util.List;
 
 /**
- * Hunger: each level also does what the levels below it do. Peckish with food on them: eat it. Hungry, off duty
+ * Hunger: each level also does what the levels below it do. Peckish with food on them they
+ * don't refuse ({@link FoodPreference}): eat it. Hungry, off duty
  * and in someone else's staffed restaurant: order. Famished with nothing on them: go looking, even mid-shift.
  */
 public final class HungerDrive implements Drive {
@@ -47,9 +50,11 @@ public final class HungerDrive implements Drive {
         ActionQueue queue = am.getQueue();
 
         if (ctx.hunger.compareTo(HungerLevel.PECKISH) >= 0 && ctx.hasFood && !queue.isQueued(ConsumeAction.class)) {
-            List<ItemStack> food = colonist.getInventory().getByType(ItemType.FOOD);
-            queue.add(new QueuedAction(new ConsumeAction(am, (Consumable) food.get(0).getItem()), Priority.WORK, true, false));
-            colonist.getInventory().remove(food.get(0).getItem(), 1);
+            Item food = bestCarried(colonist);
+            if (food != null) {
+                queue.add(new QueuedAction(new ConsumeAction(am, (Consumable) food), Priority.WORK, true, false));
+                colonist.getInventory().remove(food, 1);
+            }
         }
 
         Building here = am.getCurrentTile().getBuilding();
@@ -57,7 +62,7 @@ public final class HungerDrive implements Drive {
         // Not at their own workplace: staff eat staff meals on shift, and off shift there's usually nobody to serve them
         if (ctx.hunger.compareTo(HungerLevel.HUNGRY) >= 0 && !ctx.seekingFood() && !ctx.onDuty
                 && here instanceof Restaurant restaurant && restaurant != colonist.getAssignedBuilding()
-                && restaurant.isManned(ctx.tick)
+                && restaurant.isManned(ctx.tick) && !restaurant.refusesMenu(colonist)
                 && !queue.isQueued(OrderFoodAction.class)
                 && ctx.tick - lastOrderTick >= ORDER_COOLDOWN) {
             // Parallel and not interruptible: whatever brought them here (recreation) carries on
@@ -82,6 +87,17 @@ public final class HungerDrive implements Drive {
             ctx.startSeekingFood(); // also while waiting to put work down: no sleeping, no new work
         }
         return false;
+    }
+
+    /** The food they carry that they fancy most, or null if they refuse all of it for now. */
+    private static Item bestCarried(Colonist colonist) {
+        Item best = null;
+        for (ItemStack stack : colonist.getInventory().getByType(ItemType.FOOD)) {
+            Item food = stack.getItem();
+            if (FoodPreference.refuses(colonist, food)) continue;
+            if (best == null || FoodPreference.score(colonist, food) > FoodPreference.score(colonist, best)) best = food;
+        }
+        return best;
     }
 
     /**

@@ -1,5 +1,6 @@
 package game.engine.actions.interactions;
 
+import game.engine.colonist.mood.Emotion;
 import game.engine.colonist.topics.Subject;
 import game.engine.colonist.topics.experience.SocialExperience;
 import game.engine.colonist.Colonist;
@@ -27,16 +28,18 @@ public class ArgueAction extends InteractAction {
 
     /**
      * Whether {@code c1} picks a fight with {@code c2}: only when c1 dislikes them (platonic at or below
-     * {@link #DISLIKE}), with a chance from 50% that the dislike and c1's impatience push up and patience pulls down.
+     * {@link #DISLIKE}, or less and less dislike the angrier c1 is), with a chance from 50% that the dislike, c1's
+     * impatience and anger push up and patience pulls down.
      */
     public static boolean wantsToArgue(Colonist c1, Colonist c2, RandomGenerator rng) {
         Relationship rel = c1.getRelationships().get(c2);
         if (rel == null) return false;
         int platonic = rel.getValue(RelationshipType.PLATONIC);
-        if (platonic > DISLIKE) return false;
+        int anger = c1.getMood().level(Emotion.ANGER);
+        if (platonic > DISLIKE + anger / 5) return false; // furious: anyone they don't like will do
         int patience = c1.getPersonality().getTrait(PersonalityTraits.PATIENCE);
         // TODO author: placeholder odds
-        int chance = Math.clamp(50 + (DISLIKE - platonic) / 2 - patience / 4, 5, 95);
+        int chance = Math.clamp(50 + (DISLIKE - platonic) / 2 - patience / 4 + anger / 4, 5, 95);
         return rng.nextInt(100) < chance;
     }
 

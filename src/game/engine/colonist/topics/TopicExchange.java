@@ -1,5 +1,6 @@
 package game.engine.colonist.topics;
 
+import game.engine.colonist.mood.Emotion;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.mind.Ref;
 import game.engine.colonist.personality.PersonalityTraits;
@@ -147,7 +148,8 @@ public final class TopicExchange {
 
     /**
      * Chance a disagreement of {@code gap} turns into an argument: 0 below {@link #ARGUMENT_GAP}, rising to 1 at
-     * the widest gap (200), scaled by how impatient the two are (average PATIENCE -100: x1.5, 100: x0.5).
+     * the widest gap (200), scaled by how impatient the two are (average PATIENCE -100: x1.5, 100: x0.5)
+     * and by how angry the angrier one already is (up to x1.5). TODO author: placeholder scaling
      */
     public static double argumentChance(int gap, Colonist a, Colonist b) {
         if (gap < ARGUMENT_GAP) return 0;
@@ -155,7 +157,8 @@ public final class TopicExchange {
         double patience = (a.getPersonality().getTrait(PersonalityTraits.PATIENCE)
                 + b.getPersonality().getTrait(PersonalityTraits.PATIENCE)) / 2.0;
         double temper = 1 - Math.clamp(patience, -100, 100) / 200.0; // 0.5 (patient) .. 1.5 (impatient)
-        return Math.min(1, base * temper);
+        int anger = Math.max(a.getMood().level(Emotion.ANGER), b.getMood().level(Emotion.ANGER));
+        return Math.min(1, base * temper * (1 + anger / 200.0));
     }
 
     /**

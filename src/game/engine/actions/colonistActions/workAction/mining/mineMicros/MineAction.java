@@ -1,5 +1,6 @@
 package game.engine.actions.colonistActions.workAction.mining.mineMicros;
 
+import java.util.concurrent.ThreadLocalRandom;
 import game.engine.actions.colonistActions.genericMicroActions.MicroAction;
 import game.engine.colonist.ActionManager;
 import game.engine.colonist.memory.MineMemory;
@@ -50,9 +51,12 @@ public class MineAction extends MicroAction {
         if (pos == null || !pos.isNextTo(target)) return true; // must stand next to it
         if (!colonistam.status().getshouldWork()) return true;  // shift over
 
-        MineDamageEvent hit = new MineDamageEvent(target, MineTile.BASIC_MINER_DAMAGE, colonist.getMiningAbility());
-        colonistam.getEventBus().mine().fire(hit);
         colonist.modEnergy(-1);
+        int units = colonist.workUnits(ThreadLocalRandom.current()); // usually 1, give or take their mood
+        if (units == 0) return true; // a wasted swing
+        // Damage and take together, so a tile still gives one item per point of its health
+        MineDamageEvent hit = new MineDamageEvent(target, units * MineTile.BASIC_MINER_DAMAGE, units * colonist.getMiningAbility());
+        colonistam.getEventBus().mine().fire(hit);
 
         if (hit.result().gone) {
             mine.noteCave(target); // someone else mined it out: now seen

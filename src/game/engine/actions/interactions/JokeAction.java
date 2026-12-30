@@ -1,5 +1,7 @@
 package game.engine.actions.interactions;
 
+import game.engine.colonist.mood.Mood;
+import game.engine.colonist.mood.Emotion;
 import game.engine.colonist.topics.Subject;
 import game.engine.colonist.topics.experience.SocialExperience;
 import game.engine.colonist.Colonist;
@@ -47,10 +49,10 @@ public class JokeAction extends InteractAction {
         crude = c1.getPersonality().has(Quirk.TASTELESS) && rng.nextInt(100) < CRUDE_CHANCE;
     }
 
-    /** Whether {@code teller} feels like telling a joke: 15% plus a fifth of their humour, at most 60%. */
+    /** Whether {@code teller} feels like telling a joke: 15% plus a fifth of their humour and of their joy, at most 60%. */
     public static boolean wantsToJoke(Colonist teller, RandomGenerator rng) {
         int humour = teller.getPersonality().getTrait(PersonalityTraits.HUMOUR);
-        return rng.nextInt(100) < Math.clamp(15 + humour / 5, 0, 60);
+        return rng.nextInt(100) < Math.clamp(15 + humour / 5 + teller.getMood().level(Emotion.JOY) / 5, 0, 60);
     }
 
     /**
@@ -80,7 +82,11 @@ public class JokeAction extends InteractAction {
     @Override
     protected void onComplete() {
         RandomGenerator rng = ThreadLocalRandom.current();
-        outcome = react(c1.getPersonality(), c2.getPersonality(), crude, rng.nextInt(1, 101), rng.nextInt(1, 101));
+        // The listener's mood tips both rolls: joy helps it land, anger and disgust make them quick to take offence
+        Mood mood = c2.getMood();
+        int quality = rng.nextInt(1, 101) + mood.level(Emotion.JOY) / 5;
+        int offence = rng.nextInt(1, 101) + (mood.level(Emotion.ANGER) + mood.level(Emotion.DISGUST)) / 4;
+        outcome = react(c1.getPersonality(), c2.getPersonality(), crude, quality, offence);
         switch (outcome) {
             case LANDED -> {
                 int gain = crude ? CRUDE_LANDED_GAIN : LANDED_GAIN;
