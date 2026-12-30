@@ -1,5 +1,6 @@
 package game.engine.actions.interactions;
 
+import game.engine.colonist.topics.Subject;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.personality.Quirk;
 import game.engine.relationships.Relationship;
@@ -126,4 +127,7 @@ public class GossipAction extends InteractAction {
     public String timelineText() {
         return (positive ? "said nice things about " : "badmouthed ") + subject.getName() + " to " + c2.getName();
     }
+
+    @Override
+    protected void raiseExperiences(Subject first, Subject second) { raiseConversation(first, second); }
 }

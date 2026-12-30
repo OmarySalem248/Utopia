@@ -1,5 +1,6 @@
 package game.engine.actions.interactions;
 
+import game.engine.colonist.topics.Subject;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.personality.Personality;
 import game.engine.colonist.personality.PersonalityTraits;
@@ -51,4 +52,7 @@ public class CoworkerInteract extends InteractAction {
         c1.setStatus("Talked shop with " + c2.getName());
         c2.setStatus("Talked shop with " + c1.getName());
     }
+
+    @Override
+    protected void raiseExperiences(Subject first, Subject second) { raiseConversation(first, second); }
 }

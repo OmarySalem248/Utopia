@@ -1,5 +1,6 @@
 package game.engine.actions.interactions;
 
+import game.engine.colonist.topics.experience.SocialExperience;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.mind.Ref;
 import game.engine.colonist.personality.PersonalityTraits;
@@ -210,5 +211,20 @@ public class FlirtAction extends InteractAction {
                 : outcome == Outcome.CREEPY ? ", and came across as a creep"
                 : outcome == Outcome.REJECTED ? ", but they're not interested" : "";
         return "flirted with " + c2.getName() + about + result;
+    }
+
+    @Override
+    protected void raiseExperiences(Subject first, Subject second) {
+        c1.experience(new SocialExperience.Flirted(second, switch (outcome) {
+            case SUCCESS -> SocialExperience.Flirt.MUTUAL;
+            case REJECTED -> SocialExperience.Flirt.TURNED_DOWN;
+            case CREEPY -> SocialExperience.Flirt.BLEW_IT;
+            case NOTHING -> SocialExperience.Flirt.NOTHING;
+        }));
+        c2.experience(new SocialExperience.Flirted(first, switch (outcome) {
+            case SUCCESS -> SocialExperience.Flirt.MUTUAL;
+            case CREEPY -> SocialExperience.Flirt.CREEPED_OUT;
+            case REJECTED, NOTHING -> SocialExperience.Flirt.NOTHING;
+        }));
     }
 }

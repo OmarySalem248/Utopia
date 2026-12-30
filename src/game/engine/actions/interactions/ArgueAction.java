@@ -1,5 +1,7 @@
 package game.engine.actions.interactions;
 
+import game.engine.colonist.topics.Subject;
+import game.engine.colonist.topics.experience.SocialExperience;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.personality.PersonalityTraits;
 import game.engine.colonist.topics.Topic;
@@ -63,5 +65,12 @@ public class ArgueAction extends InteractAction {
     protected void onComplete() {
         c1.setStatus("Argued with " + c2.getName());
         c2.setStatus("Argued with " + c1.getName());
+    }
+
+    /** An argument for both, whatever came of the topic. */
+    @Override
+    protected void raiseExperiences(Subject first, Subject second) {
+        c1.experience(new SocialExperience.Argued(second));
+        c2.experience(new SocialExperience.Argued(first));
     }
 }

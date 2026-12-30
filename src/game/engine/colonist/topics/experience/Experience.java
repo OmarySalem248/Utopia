@@ -15,7 +15,8 @@ package game.engine.colonist.topics.experience;
  *   <li>{@link WorldExperience}: things out in the world (seeing a building, buying an item, felling a tree);</li>
  *   <li>{@link HomeExperience}: home life (arriving home, changing what's in it);</li>
  *   <li>{@link MoneyExperience}: money (the wallet changing);</li>
- *   <li>{@link BodyExperience}: what their body goes through (hunger).</li>
+ *   <li>{@link BodyExperience}: what their body goes through (hunger, sleep, being alone too long);</li>
+ *   <li>{@link SocialExperience}: time with others (chats, arguments, jokes, flirts, becoming close or not).</li>
  * </ul>
  * To add a kind, add an interface here, permit it below and give it a branch in {@link OpinionShaper}
  * (a null branch if it never touches opinions) and in {@link game.engine.colonist.mood.MoodShaper} (an empty one if it
@@ -23,4 +24,4 @@ package game.engine.colonist.topics.experience;
  */
 public sealed interface Experience
         permits FoodExperience, VenueExperience, WorkExperience, WorldExperience, HomeExperience, MoneyExperience,
-        BodyExperience {}
+        BodyExperience, SocialExperience {}

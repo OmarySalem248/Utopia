@@ -3,16 +3,22 @@ package game.engine.actions.interactions;
 import game.engine.actions.colonistActions.genericMacroActions.MacroAction;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.personality.PersonalityTraits;
+import game.engine.colonist.topics.Subject;
 import game.engine.colonist.topics.Topic;
 import game.engine.colonist.topics.TopicExchange;
+import game.engine.colonist.topics.experience.SocialExperience;
+import game.engine.colonist.topics.experience.SocialExperience.Bond;
 import game.engine.event.timeline.Category;
 import game.engine.relationships.Relationship;
 import game.engine.relationships.RelationshipSet;
+import game.engine.relationships.RelationshipType;
 
 import game.engine.colonist.ActionManager;
 import game.engine.event.timeline.Importance;
 
+import java.util.EnumSet;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
 public abstract class InteractAction  extends MacroAction {
@@ -38,10 +44,14 @@ public abstract class InteractAction  extends MacroAction {
         this.rel2 = getOrCreate(c2, c1);
         this.typeBefore1 = rel1.getType();
         this.typeBefore2 = rel2.getType();
+        this.bondsBefore1 = bonds(rel1);
+        this.bondsBefore2 = bonds(rel2);
     }
 
     private final String typeBefore1;
     private final String typeBefore2;
+    private final Set<Bond> bondsBefore1;
+    private final Set<Bond> bondsBefore2;
 
     /** Notable timeline entries for each side whose view of the other changed during this interaction. */
     public void recordRelationshipChanges(ActionManager am) {
@@ -141,6 +151,9 @@ public abstract class InteractAction  extends MacroAction {
             onComplete();
             // The existing platonic change is in; now the opinions on the topic have their say
             if (topic != null) topicResult = discussTopic(topic, currentTick());
+            raiseExperiences(Subject.of(c1, currentTick()), Subject.of(c2, currentTick()));
+            raiseNewBonds(c1, c2, bondsBefore1, rel1);
+            raiseNewBonds(c2, c1, bondsBefore2, rel2);
             // Free both for their next conversation (claim reserved them for the full max duration)
             c1.setInteractingUntil(Long.MIN_VALUE);
             c2.setInteractingUntil(Long.MIN_VALUE);
@@ -148,6 +161,42 @@ public abstract class InteractAction  extends MacroAction {
             return true;
         }
         return false;
+    }
+
+    /**
+     * It's over: tell each side how it was for them ({@link SocialExperience}), which their mood picks up on their own
+     * next tick. Nothing by default (services: ordering, buying).
+     */
+    protected void raiseExperiences(Subject first, Subject second) {}
+
+    /** For conversations: an argument for both, if it became one, else a chat. */
+    protected final void raiseConversation(Subject first, Subject second) {
+        if (argued()) {
+            c1.experience(new SocialExperience.Argued(second));
+            c2.experience(new SocialExperience.Argued(first));
+        } else {
+            boolean agreed = topicResult != null && topicResult.agreed();
+            c1.experience(new SocialExperience.Chatted(second, agreed));
+            c2.experience(new SocialExperience.Chatted(first, agreed));
+        }
+    }
+
+    private void raiseNewBonds(Colonist who, Colonist other, Set<Bond> before, Relationship rel) {
+        for (Bond b : bonds(rel)) {
+            if (!before.contains(b)) who.experience(new SocialExperience.BondChanged(Subject.of(other, currentTick()), b));
+        }
+    }
+
+    /** What the owner of {@code rel} sees the other as, among the bonds that matter to mood. */
+    private static Set<Bond> bonds(Relationship rel) {
+        Set<Bond> bonds = EnumSet.noneOf(Bond.class);
+        int platonic = rel.getValue(RelationshipType.PLATONIC);
+        if (platonic >= Relationship.BEST_FRIENDS) bonds.add(Bond.BEST_FRIENDS);
+        if (platonic <= Relationship.NEMESIS) bonds.add(Bond.NEMESIS);
+        String romantic = rel.getTypeAdv(RelationshipType.ROMANTIC);
+        if ("Lover".equals(romantic)) bonds.add(Bond.LOVERS);
+        if ("Broken Up".equals(romantic)) bonds.add(Bond.BROKEN_UP);
+        return bonds;
     }
 
     /**

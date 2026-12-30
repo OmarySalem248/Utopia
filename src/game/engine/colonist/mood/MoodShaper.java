@@ -47,7 +47,8 @@ public final class MoodShaper {
             case WorkExperience work -> work(work, tick);
             case WorldExperience world -> world(world, tick);
             case BodyExperience body -> body(body, tick);
-            case HomeExperience home -> {}
+            case HomeExperience home -> home(home, tick);
+            case SocialExperience social -> social(social, tick);
             case MoneyExperience money -> {} // the wallet changes for many reasons; pay and purchases have their own
         }
     }
@@ -102,6 +103,52 @@ public final class MoodShaper {
                 case HUNGRY -> MoodletKind.HUNGRY;
                 case STARVING -> MoodletKind.STARVING;
                 case STARVING_TO_DEATH -> MoodletKind.STARVING_TO_DEATH;
+            }, 1, tick);
+            case BodyExperience.Collapsed c -> add(Subject.of(TopicCategory.REST), MoodletKind.COLLAPSED, 1, tick);
+            case BodyExperience.SleptWell s -> add(Subject.of(TopicCategory.REST), MoodletKind.SLEPT_WELL, 1, tick);
+            // Being alone is harder the more outgoing they are
+            case BodyExperience.Lonely l -> add(Subject.of(TopicCategory.COMPANY), MoodletKind.LONELY,
+                    1 + trait(PersonalityTraits.EXTROVERSION) / 200.0, tick);
+        }
+    }
+
+    private void home(HomeExperience experience, long tick) {
+        Subject home = Subject.of(TopicCategory.HOME);
+        switch (experience) {
+            case HomeExperience.MovedIn m -> add(home, MoodletKind.NEW_HOME, 1, tick);
+            case HomeExperience.LostHome l -> add(home, MoodletKind.HOMELESS, 1, tick);
+            case HomeExperience.ArrivedHome a -> {}
+            case HomeExperience.ContentsChanged c -> {} // the purchase itself has its own
+        }
+    }
+
+    private void social(SocialExperience experience, long tick) {
+        Subject other = experience.other();
+        switch (experience) {
+            case SocialExperience.Chatted(var o, boolean agreed) -> add(other, MoodletKind.NICE_CHAT, agreed ? 1.5 : 1, tick);
+            case SocialExperience.Argued a -> add(other, MoodletKind.ARGUMENT, 1, tick);
+            case SocialExperience.Joked(var o, var how) -> {
+                switch (how) {
+                    case GOT_A_LAUGH -> add(other, MoodletKind.GOT_A_LAUGH, 1, tick);
+                    case LAUGHED -> add(other, MoodletKind.LAUGHED, 1, tick);
+                    case FELL_FLAT, CAUSED_OFFENCE -> add(other, MoodletKind.JOKE_FELL_FLAT, 1, tick);
+                    case OFFENDED -> add(other, MoodletKind.OFFENDED, 1, tick);
+                    case UNAMUSED -> {}
+                }
+            }
+            case SocialExperience.Flirted(var o, var how) -> {
+                switch (how) {
+                    case MUTUAL -> add(other, MoodletKind.FLIRTED, 1, tick);
+                    case TURNED_DOWN, BLEW_IT -> add(other, MoodletKind.TURNED_DOWN, 1, tick);
+                    case CREEPED_OUT -> add(other, MoodletKind.CREEPED_OUT, 1, tick);
+                    case NOTHING -> {}
+                }
+            }
+            case SocialExperience.BondChanged(var o, var now) -> add(other, switch (now) {
+                case LOVERS -> MoodletKind.IN_LOVE;
+                case BROKEN_UP -> MoodletKind.HEARTBROKEN;
+                case BEST_FRIENDS -> MoodletKind.BEST_FRIEND;
+                case NEMESIS -> MoodletKind.NEMESIS;
             }, 1, tick);
         }
     }

@@ -1,5 +1,6 @@
 package game.engine.actions.interactions;
 
+import game.engine.colonist.topics.Subject;
 import game.engine.colonist.Colonist;
 import game.engine.relationships.RelationshipType;
 
@@ -40,4 +41,7 @@ public class ChitChatAction extends InteractAction {
         c1.setStatus("Had a nice chat with " + c2.getName());
         c2.setStatus("Had a nice chat with " + c1.getName());
     }
+
+    @Override
+    protected void raiseExperiences(Subject first, Subject second) { raiseConversation(first, second); }
 }

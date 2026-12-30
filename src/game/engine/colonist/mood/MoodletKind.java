@@ -28,7 +28,29 @@ public enum MoodletKind {
     // Body: raised once an hour while it lasts, so they build up to the cap
     HUNGRY("Going hungry", 12, 30, Map.of(SADNESS, 3, ANGER, 4)),
     STARVING("Starving", 12, 60, Map.of(SADNESS, 6, FEAR, 10)),
-    STARVING_TO_DEATH("Starving to death", 12, 90, Map.of(SADNESS, 10, FEAR, 20));
+    STARVING_TO_DEATH("Starving to death", 12, 90, Map.of(SADNESS, 10, FEAR, 20)),
+    COLLAPSED("Collapsed from exhaustion", 24, 30, Map.of(FEAR, 15, SADNESS, 8)),
+    SLEPT_WELL("Slept well", 10, 8, Map.of(JOY, 8)),
+    LONELY("Lonely", 24, 50, Map.of(SADNESS, 8)),
+
+    // Home
+    NEW_HOME("Has a new home", 72, 20, Map.of(JOY, 20)),
+    HOMELESS("Lost their home", 72, 45, Map.of(SADNESS, 25, FEAR, 20)),
+
+    // People: one moodlet per person and kind
+    NICE_CHAT("Had a nice chat", 8, 6, Map.of(JOY, 2)),
+    ARGUMENT("Had an argument", 10, 35, Map.of(ANGER, 12, SADNESS, 4)),
+    GOT_A_LAUGH("Got a laugh", 6, 10, Map.of(JOY, 5)),
+    LAUGHED("Heard a good joke", 6, 10, Map.of(JOY, 6)),
+    JOKE_FELL_FLAT("Told a joke that fell flat", 4, 8, Map.of(SADNESS, 3)),
+    OFFENDED("Was offended", 10, 25, Map.of(ANGER, 10, DISGUST, 8)),
+    FLIRTED("Shared a flirt", 16, 25, Map.of(JOY, 14)),
+    TURNED_DOWN("Was turned down", 16, 25, Map.of(SADNESS, 12)),
+    CREEPED_OUT("Was creeped out", 12, 25, Map.of(DISGUST, 12, FEAR, 4)),
+    IN_LOVE("In love", 96, 35, Map.of(JOY, 35)),
+    HEARTBROKEN("Heartbroken", 120, 60, Map.of(SADNESS, 50, ANGER, 10)),
+    BEST_FRIEND("Made a best friend", 48, 20, Map.of(JOY, 15)),
+    NEMESIS("Has a nemesis", 48, 25, Map.of(ANGER, 20, DISGUST, 10));
 
     private final String text;
     private final int duration;

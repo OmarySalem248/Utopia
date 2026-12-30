@@ -12,6 +12,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class Relationship {
+    /** Platonic at or above this: "Best Friends". */
+    public static final int BEST_FRIENDS = 80;
     /** Platonic at or below this: "Nemisis". */
     public static final int NEMESIS = -80;
     /** Platonic at or below this (and above {@link #NEMESIS}): "Enemies". */
@@ -156,7 +158,7 @@ public class Relationship {
         switch (type) {
             case PLATONIC:
                 t = RelationshipType.PLATONIC;
-                if (current >= 80) setTypeAdv(t,"Best Friends");
+                if (current >= BEST_FRIENDS) setTypeAdv(t,"Best Friends");
                 else if (current >= 50) setTypeAdv(t,"Friends");
                 else if (current <= NEMESIS) setTypeAdv(t,"Nemisis");
                 else if (current <= ENEMIES) setTypeAdv(t,"Enemies");

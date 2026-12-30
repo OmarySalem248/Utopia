@@ -18,7 +18,10 @@ import game.engine.colonist.drives.TickContext;
 import game.engine.colonist.drives.WorkDrive;
 import game.engine.colonist.memory.ColonistMemory;
 import game.engine.colonist.mind.Mind;
+import game.engine.colonist.personality.PersonalityTraits;
+import game.engine.colonist.topics.experience.BodyExperience;
 import game.engine.colonist.topics.experience.Experience;
+import game.engine.colonist.topics.experience.SocialExperience;
 import game.engine.colonist.topics.experience.HomeExperience;
 import game.engine.colonist.topics.experience.MoneyExperience;
 import game.engine.colonist.topics.experience.WorldExperience;
@@ -91,6 +94,7 @@ public class ActionManager {
         // Who listens on their bus: the mind (topics and opinions, desire wake-ups) and the noticers
         getMind().subscribe(this, events);
         NoticerRegistry.subscribeAll(this, events);
+        events.subscribeAll(e -> { if (e instanceof SocialExperience) hadCompany(mentaltime.tick()); });
     }
 
     /**
@@ -165,8 +169,31 @@ public class ActionManager {
         // asleep, where Colonist.modHunger also stops it at 50 (never famished in bed)
         int hungerInterval = status().getIsAsleep() ? HUNGER_INTERVAL_ASLEEP : HUNGER_INTERVAL;
         if (time.tick() % hungerInterval == 0) colonist.modHunger(1);
+        feelLonely(time.tick());
         hunger.updateEffect(this, time);
         colonist.getEffects().tick(colonist, time.tick());
+    }
+
+    // ----- Loneliness -----
+    /** Ticks without a conversation before they feel it, at neutral EXTROVERSION. TODO author: placeholders */
+    private static final int LONELY_AFTER = 1440;
+    /** ...fewer by this for each point of EXTROVERSION (more for introverts). */
+    private static final int LONELY_PER_EXTROVERSION = 6;
+    /** ...and then again this often until they talk to someone. */
+    private static final int LONELY_AGAIN = 360;
+    /** When they will next feel lonely; pushed back by every SocialExperience. */
+    private long lonelyAt = Long.MIN_VALUE;
+
+    private void feelLonely(long tick) {
+        if (lonelyAt == Long.MIN_VALUE) hadCompany(tick); // just arrived in the world
+        if (tick < lonelyAt) return;
+        experience(new BodyExperience.Lonely());
+        lonelyAt = tick + LONELY_AGAIN;
+    }
+
+    private void hadCompany(long tick) {
+        lonelyAt = tick + LONELY_AFTER
+                - (long) LONELY_PER_EXTROVERSION * colonist.getPersonality().getTrait(PersonalityTraits.EXTROVERSION);
     }
 
     // -------------------------------------------------------------------------

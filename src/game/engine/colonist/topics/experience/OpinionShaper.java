@@ -43,6 +43,7 @@ public final class OpinionShaper {
             case HomeExperience home -> null;   // desires only, for now
             case MoneyExperience money -> null; // desires only
             case BodyExperience body -> null;   // mood only
+            case SocialExperience social -> null; // mood only: TopicExchange has already moved opinions
         };
     }
 

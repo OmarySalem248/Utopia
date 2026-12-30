@@ -1,5 +1,7 @@
 package game.engine.actions.interactions;
 
+import game.engine.colonist.topics.Subject;
+import game.engine.colonist.topics.experience.SocialExperience;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.personality.Personality;
 import game.engine.colonist.personality.PersonalityTraits;
@@ -109,5 +111,19 @@ public class JokeAction extends InteractAction {
             case FLOPPED -> " (it flopped)";
             case OFFENDED -> " (" + c2.getName() + " was offended)";
         };
+    }
+
+    @Override
+    protected void raiseExperiences(Subject first, Subject second) {
+        c1.experience(new SocialExperience.Joked(second, switch (outcome) {
+            case LANDED -> SocialExperience.Joke.GOT_A_LAUGH;
+            case FLOPPED -> SocialExperience.Joke.FELL_FLAT;
+            case OFFENDED -> SocialExperience.Joke.CAUSED_OFFENCE;
+        }));
+        c2.experience(new SocialExperience.Joked(first, switch (outcome) {
+            case LANDED -> SocialExperience.Joke.LAUGHED;
+            case FLOPPED -> SocialExperience.Joke.UNAMUSED;
+            case OFFENDED -> SocialExperience.Joke.OFFENDED;
+        }));
     }
 }
