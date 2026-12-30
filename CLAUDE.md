@@ -32,13 +32,14 @@ Read the relevant one before changing a system:
 - [`docs/CRAFTING_SYSTEM.md`](docs/CRAFTING_SYSTEM.md): workshops (Factory, Crafts Area), Internal Markets, and desires (Utopians' mental notes that send them shopping).
 - [`docs/TOPICS_SYSTEM.md`](docs/TOPICS_SYSTEM.md): topics: what Utopians remember and talk about, and how agreeing or disagreeing changes relationships.
 - [`docs/SOCIAL_SYSTEM.md`](docs/SOCIAL_SYSTEM.md): how an interaction is chosen, jokes, gossip, and personality quirks.
+- [`docs/MOOD_SYSTEM.md`](docs/MOOD_SYSTEM.md): moods: moodlets, emotions, what they change, and reactions to extreme emotions.
 
 ## Conventions
 
 - Prefer small targeted changes over large rewrites.
 - Colonists act through their `ActionManager`, the event bus and their own `MemoryMap`, never through `Colony` or the real `GameMap`.
 - Key anything a colonist knows about by its `Ref` (`engine.colonist.mind`), not by name; see "The mind and its shared key" in `ARCHITECTURE.md`.
-- Anything that happens to a Utopian that gives a topic, changes an opinion or wakes a desire goes through `ActionManager.experience(...)` with a record from `engine.colonist.topics.experience` (one sealed interface per kind). It is fired on the Utopian's own bus and handled next tick by its subscribers: the `Mind` (topics via `OpinionShaper`, desire wake-ups) and the noticers. Add a reaction by subscribing (in `Mind.subscribe` or a `Noticer`); don't write straight into `TopicMemory` or `DesireSet`. See `docs/TOPICS_SYSTEM.md`.
+- Anything that happens to a Utopian that gives a topic, changes an opinion, affects mood or wakes a desire goes through `ActionManager.experience(...)` (or `Colonist.experience(...)` where only the Colonist is at hand) with a record from `engine.colonist.topics.experience` (one sealed interface per kind). It is fired on the Utopian's own bus and handled next tick by its subscribers: the `Mind` (topics via `OpinionShaper`, mood via `MoodShaper`, desire wake-ups) and the noticers. Add a reaction by subscribing (in `Mind.subscribe` or a `Noticer`); don't write straight into `TopicMemory`, `Mood` or `DesireSet`. See `docs/TOPICS_SYSTEM.md`.
 - What a colonist decides each tick is a `Drive` (`engine.colonist.drives`), asked in order by `ActionManager`; add behaviour as a drive (or inside one), not as more code in `ActionManager`.
 - To find people near a colonist use `ColonistAvatar.inReach()` (kept up to date as people move), not a scan of the tiles around them.
 - Colonists tick in parallel groups (`ConflictGraph`), so objects shared between groups need `synchronized`.

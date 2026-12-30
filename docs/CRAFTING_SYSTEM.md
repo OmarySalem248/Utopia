@@ -50,7 +50,7 @@ An indefinite mental note: something a Utopian wants beyond survival, kept in `C
 | `Blocker` | Why it can't be pursued now: `NeedsBuilding(type)`, `NeedsCredits(n)`, `Cooldown(until)`. Open: new kinds are allowed. |
 | `DesireSet` / `BucketedDesireSet` | Files each desire in one bucket by its blocker: by building type, by price (`TreeMap`), by wake tick, or ready (by urgency). Only the matching bucket is touched when something changes, and choosing is a peek. Removal and staleness are lazy. Unknown blockers fall back to a re-check list. |
 | `Noticer` / `NoticerRegistry` | Creates desires from what a Utopian perceives. Event-driven, never polling: `subscribe(am, events)` hooks each noticer onto every Utopian's own bus for the experiences it reacts to (records from `engine.colonist.topics.experience`: `HomeExperience.ArrivedHome`, `HomeExperience.ContentsChanged`...), and it runs on their thread when the bus is drained at the start of their tick. Noticers must be idempotent: two such experiences in one tick run it twice. |
-| `DesireArbiter` | Off duty: the most urgent ready desire is pursued if its urgency ≥ the raw social battery; otherwise recreation. One place to change the rule. |
+| `DesireArbiter` | Off duty: the most urgent ready desire is pursued if its urgency ≥ the raw social battery plus how far overall mood is under neutral; otherwise recreation. One place to change the rule. |
 | `DesireAction` | An action pursuing a desire: ends like recreation (tired, or work due) once `canStopNow()`. |
 
 Triggers are collected by `ActionManager` (the wallet and memory map call back, possibly from other threads) and handled at the start of the colonist's next tick: blocked desires are re-filed, then the noticers for each trigger run.

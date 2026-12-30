@@ -16,6 +16,7 @@ What the simulation covers today:
 - **Wants:** desires, indefinite mental notes such as furnishing a home, that send Utopians shopping at Internal Markets (`CRAFTING_SYSTEM.md`).
 - **Exploration and memory:** colonists see through field-of-view ray casting and remember what they saw, which can go stale.
 - **Economy:** items, stacks, inventories, storage buildings and deliveries between buildings; credits, hourly wages, industry budgets and sales through cafés, Internal Markets and the Exomarket (`ECONOMY_SYSTEM.md`); engineers smelt ore into ingots and craft furniture at workshops (`CRAFTING_SYSTEM.md`).
+- **Moods:** what happens to a Utopian leaves moodlets that feed five emotions, which change how they socialise, eat, relax and work (`MOOD_SYSTEM.md`).
 - **Society:** personalities, relationships, romance, marriage, pregnancy and a basic tribal government.
 - **World:** buildings, trees that regrow after felling, and an invisible 3D mine under the map.
 - **New Utopians:** born to couples, or designed by the player and grown for credits in the Utopilab (`BUILDING_SYSTEM.md`).
@@ -39,9 +40,10 @@ All code sits under `src/game`, about 17,900 lines of Java in two top-level pack
 | `engine.colonist.skills` | Skill level per engineering discipline (all start at 1; nothing raises them yet) | `SkillSet` |
 | `engine.colonist.memory` | Memory, field of view, searches and to-do reminders | `ColonistMemory`, `FOVCalculator`, `MineMemory`, `ToDo`, `Search*` |
 | `engine.colonist.mind` | The shared key for everything a colonist knows, and one view over it, which subscribes to the colonist's bus of experiences | `Ref`, `Mind` |
-| `engine.colonist.drives` | What a colonist weighs up each waking tick, in order | `Drive`, `TickContext`, `HungerDrive`, `SleepDrive`, `WorkDrive`, `LeisureDrive`, `SocialDrive` |
+| `engine.colonist.drives` | What a colonist weighs up each waking tick, in order | `Drive`, `TickContext`, `HungerDrive`, `SleepDrive`, `ExtremeEmotionDrive`, `WorkDrive`, `LeisureDrive`, `SocialDrive` |
+| `engine.colonist.mood` | How a colonist feels: moodlets by cause, the emotions they add up to, and reactions to extreme ones (`reactions`) (see `MOOD_SYSTEM.md`) | `Mood`, `Moodlet`, `MoodletKind`, `Emotion`, `MoodShaper`, `EmotionReaction`, `ReactionRegistry` |
 | `engine.colonist.topics` | What colonists remember and talk about (see `TOPICS_SYSTEM.md`) | `Topic`, `TopicMemory`, `Subject`, `TopicExchange` |
-| `engine.colonist.topics.experience` | What happens to a colonist that gives a topic or moves an opinion: one sealed interface per kind, applied by `OpinionShaper` | `Experience`, `FoodExperience`, `VenueExperience`, `WorkExperience`, `WorldExperience`, `OpinionShaper` |
+| `engine.colonist.topics.experience` | What happens to a colonist that gives a topic, moves an opinion or affects mood: one sealed interface per kind, applied by `OpinionShaper` and `MoodShaper` | `Experience`, `FoodExperience`, `VenueExperience`, `WorkExperience`, `WorldExperience`, `BodyExperience`, `SocialExperience`, `OpinionShaper` |
 | `engine.colonist.desires` | Wants beyond survival: indefinite mental notes, what notices them and when they're pursued | `Desire`, `DesireSet`, `BucketedDesireSet`, `Noticer`, `NoticerRegistry`, `DesireArbiter`, `FurnishHomeDesire` |
 | `engine.crafting` | Workshop recipes and work orders | `Recipe`, `RecipeBook`, `CraftOrder` |
 | `engine.engineering` | The Engineering Hub's task queues and how an engineer picks a task | `Discipline` (Build, Smelt, Craft), `ColonyEngineeringEventQueue`, `EngineeringRequest`, `EngineeringChoice`, `WorkshopTask` |
@@ -58,7 +60,7 @@ All code sits under `src/game`, about 17,900 lines of Java in two top-level pack
 | `engine.modes` | Global UI modes | `BuildMode`, `AssignMode` (Colonist Stats "Assign on map" / "Move in on map": the next workplace or dwelling clicked on the map becomes the Utopian's job or home; Esc cancels) |
 | `windows` | Swing UI: main window, map, colonist list and stats, relationships, economy, timeline, tile and building panels | `GameWindow`, `MapPanel`, `ColonistsWindow`, `AdvancedStatsPanel`, `RelationshipPanel`, `EconomyPanel`, `TimelinePanel`, `TileWindow`, `buildingPanels.*` |
 
-Design docs are in `docs/`: this overview, `EVENT_SYSTEM.md`, `COLONIST_ACTIONS.md`, `ECONOMY_SYSTEM.md`, `CRAFTING_SYSTEM.md`, `BUILDING_SYSTEM.md`, `LUMBER_SYSTEM.md` and `MINING_SYSTEM.md`. Plain-text notes next to the code (for example `actions/Macro vs Micro Actions`) are old working notes and may be out of date; the docs here win.
+Design docs are in `docs/`: this overview, `EVENT_SYSTEM.md`, `COLONIST_ACTIONS.md`, `ECONOMY_SYSTEM.md`, `CRAFTING_SYSTEM.md`, `BUILDING_SYSTEM.md`, `LUMBER_SYSTEM.md`, `MINING_SYSTEM.md`, `TOPICS_SYSTEM.md`, `SOCIAL_SYSTEM.md` and `MOOD_SYSTEM.md`. Plain-text notes next to the code (for example `actions/Macro vs Micro Actions`) are old working notes and may be out of date; the docs here win.
 
 ## Architecture
 
@@ -86,7 +88,7 @@ Each tick, `ActionManager.run` does this:
 
 1. Perceive: observe the surroundings (field of view into memory; who is within one tile is kept up to date as people move, see "Reach" in `COLONIST_ACTIONS.md`), then drain their own bus of the experiences raised since last tick (to the `Mind`'s topics and desire wake-ups, and the noticers; see `EVENT_SYSTEM.md`) (topics and opinions, then desires).
 2. Body: hunger, social battery and effects, asleep or awake.
-3. If awake, ask the drives in order (`engine.colonist.drives`): collapse, hunger, winding down leisure, sleep, work, leisure, social. See `COLONIST_ACTIONS.md`.
+3. If awake, ask the drives in order (`engine.colonist.drives`): collapse, hunger, winding down leisure, sleep, an extreme emotion, work, leisure, social. See `COLONIST_ACTIONS.md`.
 4. Tick the action queue.
 
 ### Actions: macros, micros and the queue
@@ -130,8 +132,9 @@ Vision is ray casting on the real map, stopped by tiles that block vision. Memor
 | Topics | `Colonist.getTopics()`, `Relationship.getTopics()` | `Ref` → topic, plus an active index |
 | Relationships | `Colonist.getRelationships()` | the other colonist's `Ref` → relationship (not their name: names repeat) |
 | Desires | `ColonistMemory.getDesires()` | by key, bucketed by blocker, plus a `Ref` index (`Desire.subject()`) |
+| Moodlets | `Colonist.getMood()` | by the cause's `Ref` and kind |
 
-`Mind` (`ColonistMemory.getMind()`) holds the four. Code with one job uses one store: a search for a type of building only touches the snapshots. `Mind.about(ref)` answers "what do I know about this one thing" with a hash lookup in each store; nothing is copied or merged.
+`Mind` (`ColonistMemory.getMind()`) holds the five. Code with one job uses one store: a search for a type of building only touches the snapshots. `Mind.about(ref)` answers "what do I know about this one thing" with a hash lookup in each store; nothing is copied or merged.
 
 `MemoryMap` also does pathing: `firstStep` finds the next step of the shortest known path round remembered obstacles, and `nearestFrontier` finds the nearest known tile next to unexplored ground. `ColonistMemory` records each search's result with a 6-hour cooldown, and keeps `ToDo` reminders for work.
 

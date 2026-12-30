@@ -42,13 +42,15 @@ Some events carry a mutable `Result` (for example `EnviroDamageEvent` and `MineD
 
 ## Colonist bus (`ActionManager.events()`)
 
-Each Utopian has their own `QueuedEventBus<Experience>`: its events are the `Experience` records in `engine.colonist.topics.experience` (one sealed interface per kind, see `TOPICS_SYSTEM.md`). Fire with `am.experience(record)`, from any thread. `ActionManager.run` drains it at the start of that Utopian's tick (asleep too), so every handler runs on their own thread.
+Each Utopian has their own `QueuedEventBus<Experience>`: its events are the `Experience` records in `engine.colonist.topics.experience` (one sealed interface per kind, see `TOPICS_SYSTEM.md`). Fire with `am.experience(record)`, or `colonist.experience(record)` where only the `Colonist` is at hand, from any thread. `ActionManager.run` drains it at the start of that Utopian's tick (asleep too), so every handler runs on their own thread.
 
 Subscribers, hooked on once when the `ActionManager` is made:
 
 | Subscriber | Listens to | Does |
 | --- | --- | --- |
 | `Mind.subscribe` | every experience (`subscribeAll`) | `OpinionShaper.react`: gives a topic, moves an opinion |
+| `Mind.subscribe` | every experience, after the above | `MoodShaper.react`: leaves a moodlet (`MOOD_SYSTEM.md`) |
+| `ActionManager` | every `SocialExperience` | puts off loneliness |
 | `Mind.subscribe` | `WorldExperience.Saw` (from `MemoryMap`, a building remembered) | `DesireSet.onBuildingRemembered` |
 | `Mind.subscribe` | `MoneyExperience.WalletChanged` (from `Wallet`, often on another colonist's thread) | `DesireSet.onWalletChanged`, which reads the balance when it runs |
 | `HomeFurnishingNoticer` | `HomeExperience.ArrivedHome` (noticed in `ActionManager.run`), `HomeExperience.ContentsChanged` (`ShopAction`) | notes furniture the home is short of |
@@ -83,6 +85,6 @@ Colonist groups tick in parallel (`ConflictGraph`), so events can be fired from 
 
 - **An event on an existing bus:** write a record that implements the bus's marker interface, fire it with `bus.<area>().fire(...)`, and subscribe in that bus's handler class (or wherever cares).
 - **A new area** (for example government or relationships): add a marker interface in `engine.event.domain`, then a field and accessor in `GameEventBus`. Add a handler class in `engine.event.handlers` and create it in `EventManager`.
-- **A colonist event:** add an `Experience` record (a new kind needs its own sealed interface and an `OpinionShaper` branch; see `TOPICS_SYSTEM.md`), fire it with `am.experience(...)`, and subscribe in `Mind.subscribe` or in a `Noticer`.
+- **A colonist event:** add an `Experience` record (a new kind needs its own sealed interface and a branch in `OpinionShaper` and `MoodShaper`; see `TOPICS_SYSTEM.md` and `MOOD_SYSTEM.md`), fire it with `am.experience(...)`, and subscribe in `Mind.subscribe` or in a `Noticer`.
 - **A building event:** write a record that implements `BuildingEvent` and fire it with `building.events().fire(...)` where the change happens.
 - **A local bus on another kind of object:** give it its own `EventBus` (handled at once) or `QueuedEventBus` (handled on the owner's thread when it calls `drain()`), with a marker interface for its events.

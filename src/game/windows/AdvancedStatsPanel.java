@@ -155,8 +155,8 @@ public class AdvancedStatsPanel extends JPanel {
                 if (points > 0) effects.append(effects.isEmpty() ? "" : ", ").append(e.label()).append(" +").append(points);
             }
             if (effects.isEmpty()) continue; // all but faded
-            text.append(m).append('\n').append("  ").append(effects)
-                    .append("  (").append((m.ticksLeft(now) + 59) / 60).append("h left)\n");
+            text.append(m).append('\n').append("  ").append((m.ticksLeft(now) + 59) / 60).append("h left: ")
+                    .append(effects).append('\n');
         }
         // Only when it changed, so scrolling isn't reset every tick
         if (!moodletList.getText().contentEquals(text)) {

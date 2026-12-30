@@ -40,10 +40,10 @@ Seven traits, each −100..100: FRIENDLINESS, HUMOUR, INFLUENCE, ROMANCE, SENSIT
 ## Jokes (`JokeAction`)
 
 - Lasts at most 3 ticks; cooldown 180; 1 battery a tick.
-- The teller wants to joke with chance 15 + HUMOUR/5 %, capped at 60%.
+- The teller wants to joke with chance 15 + HUMOUR/5 + joy/5 %, capped at 60%.
 - A Tasteless teller's joke is crude half the time.
 
-How it goes (`JokeAction.react`, two d100 rolls):
+How it goes (`JokeAction.react`, two d100 rolls; the listener's mood adds joy/5 to the landing roll and (anger + disgust)/4 to the offence roll, see `MOOD_SYSTEM.md`):
 
 | Outcome | When | Effect |
 |---|---|---|
