@@ -20,6 +20,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TopicTest {
 
+    /** Rolls that never turn a disagreement into an argument. */
+    private static final java.util.random.RandomGenerator CALM = new java.util.Random() {
+        @Override public double nextDouble() { return 0.999; }
+    };
+
     private static Colonist utopian(String name) {
         return new Colonist(null, name, ProfessionRegistry.get("Unemployed"), 30, 1000, 1, 'F',
                 new Personality(Map.of(PersonalityTraits.FRIENDLINESS, 0)));
@@ -109,7 +114,7 @@ class TopicTest {
         b.getTopics().add(topic(work, 0, 50, 0), 0);
         ba.setValue(RelationshipType.PLATONIC, 100); // B adores A (and so is settled): LIKING_PULL of the gap
 
-        TopicExchange.discuss(a, b, ab, ba, a.getTopics().get(work), 1);
+        TopicExchange.discuss(a, b, ab, ba, a.getTopics().get(work), 1, CALM);
         assertEquals((int) Math.round(100 * TopicExchange.LIKING_PULL), b.getTopics().get(work).getOpinion());
         assertEquals(100, a.getTopics().get(work).getOpinion(), "the speaker's view doesn't move");
     }
@@ -124,7 +129,7 @@ class TopicTest {
         b.getTopics().add(topic(work, 0, 50, 0), 0);
         ba.setValue(RelationshipType.PLATONIC, -40);
 
-        TopicExchange.discuss(a, b, ab, ba, a.getTopics().get(work), 1);
+        TopicExchange.discuss(a, b, ab, ba, a.getTopics().get(work), 1, CALM);
         assertEquals(0, b.getTopics().get(work).getOpinion());
     }
 
@@ -136,11 +141,11 @@ class TopicTest {
         a.getTopics().add(topic(work, -100, 50, 0), 0);
         b.getTopics().add(topic(work, 0, 50, 0), 0);
 
-        TopicExchange.discuss(a, b, ab, ba, a.getTopics().get(work), 1);
+        TopicExchange.discuss(a, b, ab, ba, a.getTopics().get(work), 1, CALM);
         assertEquals(0, b.getTopics().get(work).getOpinion(), "neither has settled in: founders keep their views");
 
         rel(a, friend).setValue(RelationshipType.PLATONIC, 50); // A has settled in; B, a stranger to all, hasn't
-        TopicExchange.discuss(a, b, ab, ba, a.getTopics().get(work), 2);
+        TopicExchange.discuss(a, b, ab, ba, a.getTopics().get(work), 2, CALM);
         assertEquals(-10, b.getTopics().get(work).getOpinion());
     }
 

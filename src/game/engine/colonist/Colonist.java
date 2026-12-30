@@ -16,7 +16,10 @@ import game.engine.colonist.career.profession.Profession;
 import game.engine.colonist.career.profession.ProfessionRegistry;
 import game.engine.Colony;
 import game.engine.inventory.Inventory;
+import game.engine.colonist.mood.Mood;
 import game.engine.colonist.topics.TopicMemory;
+import game.engine.colonist.topics.experience.Experience;
+import game.engine.colonist.topics.experience.WorkExperience;
 import game.engine.relationships.Relationship;
 import game.engine.relationships.RelationshipSet;
 import game.engine.relationships.RelationshipType;
@@ -26,6 +29,7 @@ import game.engine.relationships.RelationshipType;
 import java.util.ArrayList;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 public class Colonist {
     private String name;
@@ -133,8 +137,8 @@ public class Colonist {
     private int hungerPerStep = 1;
     private int energySpent = 0;
 
-    // shortcut: one linear 0..100 bar; to be fleshed out later.
-    private int mood = 100;
+    // How they feel (docs/MOOD_SYSTEM.md). Kept here, like topics, because interactions only hold the two Colonists.
+    private final Mood mood = new Mood();
 
     private final EffectsManager effects = new EffectsManager();
 
@@ -161,19 +165,25 @@ public class Colonist {
     public synchronized int getUnpaidHours() { return unpaidHours; }
     public void recordUnpaidHour() {
         synchronized (this) { unpaidHours++; }
-        workHourDone(false);
+        experience(new WorkExperience.WorkedHour(false));
     }
     public void recordPaidHour() {
         synchronized (this) { unpaidHours = Math.max(0, unpaidHours - 1); }
-        workHourDone(true);
+        experience(new WorkExperience.WorkedHour(true));
     }
 
-    /** Told of every worked hour (true = paid), off the colonist's thread: the ActionManager queues an experience. */
-    private volatile java.util.function.Consumer<Boolean> onWorkHour;
-    public void setOnWorkHour(java.util.function.Consumer<Boolean> listener) { this.onWorkHour = listener; }
-    private void workHourDone(boolean paid) {
-        var listener = onWorkHour;
-        if (listener != null) listener.accept(paid);
+    /** Where {@link #experience} sends things: their ActionManager's bus. Null until they have one. */
+    private volatile Consumer<Experience> experienceSink;
+    public void setExperienceSink(Consumer<Experience> sink) { this.experienceSink = sink; }
+
+    /**
+     * Something happened to them, for code that only holds the Colonist (payroll, effects, interactions, homes).
+     * Safe from any thread: handled at the start of their next tick, as {@code ActionManager.experience}. Does nothing
+     * for a Colonist who isn't in the world yet.
+     */
+    public void experience(Experience experience) {
+        Consumer<Experience> sink = experienceSink;
+        if (sink != null) sink.accept(experience);
     }
 
     /** Gone unpaid too long: quits at the end of their shift. */
@@ -246,8 +256,7 @@ public class Colonist {
         };
     }
 
-    public int getMood() { return mood; }
-    public void modMood(int num) { mood = Math.clamp(mood + num, 0, 100); }
+    public Mood getMood() { return mood; }
 
     public EffectsManager getEffects() { return effects; }
 

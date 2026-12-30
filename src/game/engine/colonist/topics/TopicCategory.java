@@ -7,7 +7,12 @@ package game.engine.colonist.topics;
  */
 public enum TopicCategory {
     // TODO author: placeholder privacy, pleasantness and starting opinion
-    WORK("Work", 0, 0, 0);
+    WORK("Work", 0, 0, 0),
+    // What a mood can be about that isn't an object; no conversation topics come from these yet
+    HUNGER("Hunger", 0, 0, 0),
+    REST("Rest", 0, 0, 0),
+    HOME("Home", 0, 0, 0),
+    COMPANY("Company", 0, 0, 0);
 
     private final String description;
     private final int privacy;

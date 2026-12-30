@@ -42,6 +42,7 @@ public final class OpinionShaper {
             case WorldExperience world -> world(world, topics, tick);
             case HomeExperience home -> null;   // desires only, for now
             case MoneyExperience money -> null; // desires only
+            case BodyExperience body -> null;   // mood only
         };
     }
 
@@ -70,6 +71,7 @@ public final class OpinionShaper {
         int delta = switch (experience) {
             case WorkExperience.StartedWork s -> 0;
             case WorkExperience.WorkedHour(boolean paid) -> paid ? PAID_HOUR : UNPAID_HOUR;
+            case WorkExperience.QuitJob q -> 0; // the unpaid hours behind it already counted
         };
         return shape(topics, Subject.of(TopicCategory.WORK), Topic.Source.DID, delta, tick);
     }

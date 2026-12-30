@@ -5,6 +5,10 @@ import game.engine.actions.colonyActions.AssignAction;
 import game.engine.buildings.EmployingBuilding;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.career.profession.ProfessionRegistry;
+import game.engine.colonist.mind.Ref;
+import game.engine.colonist.mood.Emotion;
+import game.engine.colonist.mood.Mood;
+import game.engine.colonist.topics.TopicCategory;
 import game.engine.time.GameTime;
 import org.junit.jupiter.api.Test;
 
@@ -31,17 +35,20 @@ class PayrollTest {
     }
 
     @Test
-    void unpaidHoursCostMoodAndOnlyComeDownOneAtATime() {
+    void unpaidHoursAngerThemAndOnlyComeDownOneAtATime() {
         Game game = new Game();
         Treasury t = game.getColony().getTreasury();
         Colonist farmer = farmer(game);
         Payroll payroll = new Payroll(game.getColony(), game.getEventBus());
         t.transferToIndustry(Industry.MINING, t.getPlayerPool()); // nothing left for farmers
 
-        int mood = farmer.getMood();
+        assertEquals(0, farmer.getMood().level(Emotion.ANGER));
         for (int i = 0; i < 3; i++) payroll.payHour(NINE_AM);
         assertEquals(3, farmer.getUnpaidHours());
-        assertEquals(mood + 3 * Payroll.UNPAID_MOOD, farmer.getMood());
+        game.getClock().tickOnce(); // felt on their next tick
+        assertTrue(farmer.getMood().level(Emotion.ANGER) > 0);
+        assertTrue(farmer.getMood().overall() < Mood.NEUTRAL);
+        assertEquals(1, farmer.getMood().about(Ref.category(TopicCategory.WORK)).size(), "one moodlet, topped up");
 
         t.transferToIndustry(Industry.FARMING, 0); // no-op
         t.applySale(100, new SaleSplit(100, 0, java.util.Map.of()), null, "test");

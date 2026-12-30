@@ -15,13 +15,12 @@ import java.util.ArrayList;
  * Pays wages once an hour, on the clock thread before colonists tick: every colonist with a
  * workplace who was on shift in the hour just ended gets their hourly pay (industry budget first,
  * then the player pool). A paid hour takes one off their unpaid-hours count; an unpaid one adds
- * one and costs mood. Past {@link #QUIT_AFTER_UNPAID_HOURS} the colonist quits at the end of a shift.
+ * one, and they resent it (both reach them as an experience). Past {@link #QUIT_AFTER_UNPAID_HOURS} the colonist quits at the end of a shift.
  */
 public class Payroll implements Tickable {
 
     public static final long INTERVAL = 60;
     public static final int QUIT_AFTER_UNPAID_HOURS = 24;
-    public static final int UNPAID_MOOD = -2;
 
     private final Colony colony;
     private final GameEventBus bus;
@@ -54,7 +53,6 @@ public class Payroll implements Tickable {
             } else {
                 unpaid++;
                 c.recordUnpaidHour();
-                c.modMood(UNPAID_MOOD);
                 bus.timeline().fire(new TimelineEntry(time, Importance.NOTABLE, Category.JOB, c,
                         "wasn't paid for an hour's work (" + c.getUnpaidHours() + " unpaid hours)"));
             }

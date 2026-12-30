@@ -3,6 +3,9 @@ package game.windows;
 import game.engine.Game;
 import game.engine.colonist.Colonist;
 import game.engine.colonist.career.WorkSchedule;
+import game.engine.colonist.mood.Emotion;
+import game.engine.colonist.mood.Mood;
+import game.engine.colonist.mood.Moodlet;
 import game.engine.colonist.personality.PersonalityTraits;
 
 import javax.swing.*;
@@ -20,7 +23,7 @@ import java.util.Map;
 
 /**
  * "Advanced Stats" view for the colonist selected in the Colonist Stats panel: personality,
- * mood and finances (reserved for when those systems grow), and a 24 x 7 grid to set their working hours.
+ * mood (emotions and what is behind them), finances and wants, and a 24 x 7 grid to set their working hours.
  * Updated from ColonistsWindow on the Swing thread.
  */
 public class AdvancedStatsPanel extends JPanel {
@@ -36,6 +39,10 @@ public class AdvancedStatsPanel extends JPanel {
     private final Map<PersonalityTraits, Bar> traitBars = new EnumMap<>(PersonalityTraits.class);
     private JLabel moodValue;
     private Bar moodBar;
+    private JLabel moodWord;
+    private final Map<Emotion, JLabel> emotionValues = new EnumMap<>(Emotion.class);
+    private final Map<Emotion, Bar> emotionBars = new EnumMap<>(Emotion.class);
+    private JTextArea moodletList;
     private final ScheduleGrid grid = new ScheduleGrid();
 
     public AdvancedStatsPanel(Game game) {
@@ -103,19 +110,59 @@ public class AdvancedStatsPanel extends JPanel {
         }
     }
 
-    // ----- Mood (one value for now; the fuller mood system goes here) -----
+    // ----- Mood: overall, each emotion, and the moodlets behind them -----
 
     private JPanel buildMoodSection() {
         JPanel section = section("Mood");
+        moodWord = new JLabel(" ");
+        moodWord.setFont(ROW_FONT);
+        moodWord.setAlignmentX(LEFT_ALIGNMENT);
+        section.add(moodWord);
         moodValue = new JLabel("0");
-        moodBar = new Bar(0, 100);
-        section.add(statRow("Mood", moodValue, moodBar));
+        moodBar = new Bar(-Mood.NEUTRAL, 100 - Mood.NEUTRAL); // filled from neutral, either way
+        section.add(statRow("Overall", moodValue, moodBar));
+        for (Emotion e : Emotion.values()) {
+            JLabel value = new JLabel("0");
+            Bar bar = new Bar(0, 100, e.isNegative());
+            emotionValues.put(e, value);
+            emotionBars.put(e, bar);
+            section.add(statRow(e.label(), value, bar));
+        }
+        moodletList = new JTextArea(6, 24);
+        moodletList.setEditable(false);
+        moodletList.setFont(ROW_FONT);
+        JScrollPane scroll = new JScrollPane(moodletList);
+        scroll.setAlignmentX(LEFT_ALIGNMENT);
+        section.add(scroll);
         return section;
     }
 
     private void refreshMood() {
-        moodValue.setText(String.valueOf(colonist.getMood()));
-        moodBar.setValue(colonist.getMood());
+        Mood mood = colonist.getMood();
+        moodWord.setText(mood.describe());
+        moodValue.setText(String.valueOf(mood.overall()));
+        moodBar.setValue(mood.overall() - Mood.NEUTRAL);
+        for (Emotion e : Emotion.values()) {
+            emotionValues.get(e).setText(String.valueOf(mood.level(e)));
+            emotionBars.get(e).setValue(mood.level(e));
+        }
+        StringBuilder text = new StringBuilder();
+        long now = mood.countedAt();
+        for (Moodlet m : mood.active()) {
+            StringBuilder effects = new StringBuilder();
+            for (Emotion e : Emotion.values()) {
+                long points = Math.round(m.strengthAt(e, now));
+                if (points > 0) effects.append(effects.isEmpty() ? "" : ", ").append(e.label()).append(" +").append(points);
+            }
+            if (effects.isEmpty()) continue; // all but faded
+            text.append(m).append('\n').append("  ").append(effects)
+                    .append("  (").append((m.ticksLeft(now) + 59) / 60).append("h left)\n");
+        }
+        // Only when it changed, so scrolling isn't reset every tick
+        if (!moodletList.getText().contentEquals(text)) {
+            moodletList.setText(text.toString());
+            moodletList.setCaretPosition(0);
+        }
     }
 
     // ----- Finances -----
@@ -324,7 +371,12 @@ public class AdvancedStatsPanel extends JPanel {
         private final int min, max;
         private int value;
 
-        Bar(int min, int max) {
+        private final boolean bad; // red even above zero
+
+        Bar(int min, int max) { this(min, max, false); }
+
+        Bar(int min, int max, boolean bad) {
+            this.bad = bad;
             this.min = min;
             this.max = max;
             setPreferredSize(new Dimension(80, 10));
@@ -344,7 +396,7 @@ public class AdvancedStatsPanel extends JPanel {
             g.fillRect(0, top, w, 10);
             int zero = (int) ((long) (0 - min) * w / (max - min));
             int at = (int) ((long) (Math.clamp(value, min, max) - min) * w / (max - min));
-            g.setColor(value >= 0 ? new Color(90, 170, 90) : new Color(200, 80, 80));
+            g.setColor(value >= 0 && !bad ? new Color(90, 170, 90) : new Color(200, 80, 80));
             g.fillRect(Math.min(zero, at), top, Math.abs(at - zero), 10);
         }
     }

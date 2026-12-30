@@ -60,6 +60,7 @@ public final class WorkDrive implements Drive {
             if (colonist.wantsToQuit() && (queue.getWork() == null || queue.getWork().getComplete())) {
                 String workplace = colonist.getAssignedBuilding().getName();
                 colonist.unassignBuilding();
+                am.experience(new WorkExperience.QuitJob());
                 am.record(Importance.IMPORTANT, Category.JOB, colonist, "quit their job at " + workplace + " after "
                         + colonist.getUnpaidHours() + " unpaid hours");
             }

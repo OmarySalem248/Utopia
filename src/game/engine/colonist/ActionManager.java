@@ -21,7 +21,6 @@ import game.engine.colonist.mind.Mind;
 import game.engine.colonist.topics.experience.Experience;
 import game.engine.colonist.topics.experience.HomeExperience;
 import game.engine.colonist.topics.experience.MoneyExperience;
-import game.engine.colonist.topics.experience.WorkExperience;
 import game.engine.colonist.topics.experience.WorldExperience;
 import game.engine.colonist.desires.NoticerRegistry;
 import game.engine.event.EventBus;
@@ -82,12 +81,12 @@ public class ActionManager {
         this.colonist    = avatar.getColonist();
         this.eventBus    = eventBus;
         MemoryMap memoryMap = new MemoryMap(startingTile);
-        this.memory      = new ColonistMemory(memoryMap,eventBus,colonist.getTopics(),colonist.getRelationships());
+        this.memory      = new ColonistMemory(memoryMap,eventBus,colonist.getTopics(),colonist.getRelationships(),colonist.getMood());
         this.handfull = (100 - colonist.getAge())*2;
         // Seeing a building for the first time (or a new one where another stood): a topic, and desires may wake
         memoryMap.setOnBuildingRemembered(snap -> experience(new WorldExperience.Saw(snap)));
         colonist.getWallet().setOnChange(() -> experience(new MoneyExperience.WalletChanged()));
-        colonist.setOnWorkHour(paid -> experience(new WorkExperience.WorkedHour(paid)));
+        colonist.setExperienceSink(this::experience);
 
         // Who listens on their bus: the mind (topics and opinions, desire wake-ups) and the noticers
         getMind().subscribe(this, events);
@@ -131,6 +130,7 @@ public class ActionManager {
         memory.updateTime(mentaltime);
         noticeArrivals();
         events.drain();
+        colonist.getMood().update(time.tick());
         work.wakeIfWorkDue(memory);
 
         // Body: needs that change awake or asleep

@@ -86,7 +86,7 @@ class MindTest {
         MemoryMap places = new MemoryMap(new Tile(0, 0));
         TopicMemory topics = new TopicMemory();
         DesireSet desires = new BucketedDesireSet();
-        Mind mind = new Mind(places, topics, me.getRelationships(), desires);
+        Mind mind = new Mind(places, topics, me.getRelationships(), desires, me.getMood());
 
         BuildingSnapshot park = new BuildingSnapshot("Park", BuildingType.SOCIAL, 12, new Coords(3, 0), 0);
         places.logSnap(park);
