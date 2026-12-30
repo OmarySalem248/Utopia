@@ -8,6 +8,8 @@ import game.engine.actions.queue.ActionQueue;
 import game.engine.actions.queue.QueuedAction;
 import game.engine.buildings.Building;
 import game.engine.colonist.drives.CollapseDrive;
+import game.engine.colonist.drives.ExtremeEmotionDrive;
+import game.engine.colonist.mood.reactions.ReactionRegistry;
 import game.engine.colonist.drives.Drive;
 import game.engine.colonist.drives.HungerDrive;
 import game.engine.colonist.drives.LeisureDrive;
@@ -60,12 +62,14 @@ public class ActionManager {
     private final WorkDrive work = new WorkDrive();
     private final LeisureDrive leisure = new LeisureDrive(this, work);
     private final HungerDrive hunger = new HungerDrive(leisure);
+    private final ExtremeEmotionDrive emotion = new ExtremeEmotionDrive(leisure, ReactionRegistry.ALL);
     /** Asked in order; the first that returns true ends this tick's evaluation. */
     private final List<Drive> drives = List.of(
             new CollapseDrive(),               // collapsed: sleep on the spot
             hunger,                            // eat, order, or go looking for food
             leisure::windDown,                 // tired or due at work: put leisure down
             new SleepDrive(work, leisure),     // exhausted: home; at home and tired: bed
+            emotion,                           // overwhelmed: whatever way of coping suits them
             work,                              // early leave, end of shift, quitting, setting off to work
             leisure,                           // off duty: a desire, or a park or cafe
             new SocialDrive());                // someone nearby: talk
